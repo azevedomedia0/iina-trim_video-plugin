@@ -179,18 +179,26 @@ function toggleTrim() {
   if (duration <= 0) { core.osd('No video loaded'); return; }
   trimDuration = duration;
 
-  let currentPos = 0;
-  try { currentPos = mpv.getNumber('time-pos') || 0; } catch (_) {}
+  let fps = 30;
+  try { fps = mpv.getNumber('container-fps') || fps; } catch (_) {}
+  try { fps = mpv.getNumber('estimated-vf-fps') || fps; } catch (_) {}
+  if (fps <= 0) fps = 30;
 
-  // Start looping from current position to end of video
-  setTrimLoop(currentPos, duration);
+  const frameDuration = 1 / fps;
+  let defaultStart = duration > 1 ? 1 : 0;
+  const defaultEnd = Math.max(0, duration - frameDuration);
+  if (defaultEnd < defaultStart) defaultStart = 0;
+  if (defaultEnd - defaultStart < 1) defaultStart = 0;
+
+  // Start looping over the default trim range.
+  setTrimLoop(defaultStart, defaultEnd);
 
   trimOpen = true;
   overlay.setClickable(true);
   overlay.show();
   startTimeObserver();
 
-  const initData = { duration, currentPos };
+  const initData = { duration, start: defaultStart, end: defaultEnd, frameDuration };
   if (overlayReady) {
     overlay.postMessage('init', initData);
   } else {

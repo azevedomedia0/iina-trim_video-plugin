@@ -513,10 +513,19 @@
 
     iina.onMessage('init', function (data) {
       dur = data.duration || 0;
-      var posFrac = dur > 0 ? clamp((data.currentPos || 0) / dur, 0, 1) : 0;
-      sf = posFrac;
-      ef = 1;
-      curFrac = posFrac;
+      var frameDuration = data.frameDuration || 1/30;
+      var defaultStart = data.start != null ? data.start : 1;
+      var defaultEnd = data.end != null ? data.end : dur - frameDuration;
+
+      if (dur <= MIN_SECS) {
+        sf = 0;
+        ef = 1;
+      } else {
+        var minFrac = MIN_SECS / dur;
+        sf = clamp(defaultStart / dur, 0, 1 - minFrac);
+        ef = clamp(defaultEnd / dur, sf + minFrac, 1);
+      }
+      curFrac = sf;
       try { renderThumbs(); } catch (_) {}
       render();
     });
