@@ -69,9 +69,11 @@ function setupOverlay() {
 function setupKeyBindings() {
   input.onKeyDown('ESC', () => {
     if (trimOpen) { closeTrim(); return true; }
+    return false;
   });
   input.onKeyDown('ENTER', () => {
     if (trimOpen) { overlay.postMessage('triggerSave', {}); return true; }
+    return false;
   });
   input.onKeyDown('Shift+LEFT', () => {
     if (!trimOpen || trimDuration <= 0) return false;
@@ -103,7 +105,7 @@ function startTimeObserver() {
 
 function stopTimeObserver() {
   if (timeObserver) {
-    try { event.off(timeObserver); } catch (_) {}
+    try { event.off('mpv.time-pos.changed', timeObserver); } catch (_) {}
     timeObserver = null;
   }
 }

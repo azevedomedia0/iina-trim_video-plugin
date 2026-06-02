@@ -24,21 +24,21 @@
       -webkit-backdrop-filter: blur(16px);
       backdrop-filter: blur(16px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 34px 18px 16px;
+      padding: 18px 12px 10px;
     }
 
     #controls {
       display: grid;
-      grid-template-columns: minmax(86px, 0.8fr) minmax(132px, 1fr) minmax(132px, 1fr) minmax(86px, 0.8fr) auto auto;
+      grid-template-columns: minmax(70px, 0.7fr) auto auto minmax(70px, 0.7fr) auto auto;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
     #points {
       display: grid;
-      grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr);
-      gap: 12px;
-      margin-top: 12px;
+      grid-template-columns: minmax(86px, 1fr) minmax(86px, 1fr);
+      gap: 8px;
+      margin-top: 6px;
     }
 
     .readout {
@@ -47,16 +47,16 @@
 
     .lbl {
       color: rgba(255, 255, 255, 0.45);
-      font-size: 11px;
-      letter-spacing: 1px;
+      font-size: 9px;
+      letter-spacing: 0.7px;
       text-transform: uppercase;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
       font-weight: 600;
     }
 
     .tc {
       color: rgba(255, 255, 255, 0.72);
-      font-size: 14px;
+      font-size: 12px;
       font-family: Menlo, Monaco, monospace;
       font-weight: 700;
       white-space: nowrap;
@@ -75,15 +75,22 @@
     }
 
     button {
-      min-height: 34px;
+      min-height: 28px;
       border: none;
-      border-radius: 6px;
-      padding: 8px 14px;
-      font-size: 12px;
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       font-family: -apple-system, sans-serif;
       white-space: nowrap;
+    }
+
+    #btn-start,
+    #btn-end {
+      min-width: 42px;
+      padding-left: 9px;
+      padding-right: 9px;
     }
 
     #btn-start {
@@ -136,45 +143,69 @@
     }
 
     @media (max-width: 760px) {
-      #controls {
-        grid-template-columns: 1fr 1fr;
+      #trim-panel {
+        padding: 12px 8px 8px;
       }
 
-      #btn-save,
+      #controls {
+        grid-template-columns: minmax(58px, 1fr) auto auto;
+        gap: 6px;
+      }
+
+      #btn-save {
+        grid-column: 2;
+      }
+
       #btn-cancel {
-        width: 100%;
+        grid-column: 3;
+      }
+
+      .duration {
+        display: none;
+      }
+
+      button {
+        min-height: 26px;
+        padding: 5px 8px;
+        font-size: 10px;
+      }
+
+      #points {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-top: 5px;
       }
     }
   </style>
 </head>
 <body>
   <div id="trim-panel" data-clickable>
-    <div id="controls">
-      <div class="readout">
-        <div class="lbl">Current</div>
-        <div class="tc" id="t-current">0:00.0</div>
+    <div id="controls" data-clickable>
+      <div class="readout" data-clickable>
+        <div class="lbl" data-clickable>Current</div>
+        <div class="tc" id="t-current" data-clickable>0:00.0</div>
       </div>
 
-      <button id="btn-start" data-clickable>Start Point</button>
-      <button id="btn-end" data-clickable>End Point</button>
+      <button id="btn-start" data-clickable>Start</button>
+      <button id="btn-end" data-clickable>End</button>
 
-      <div class="readout duration">
-        <div class="lbl">Duration</div>
-        <div class="tc" id="t-duration">--:--.-</div>
+      <div class="readout duration" data-clickable>
+        <div class="lbl" data-clickable>Duration</div>
+        <div class="tc" id="t-duration" data-clickable>--:--.-</div>
       </div>
 
       <button id="btn-save" data-clickable disabled>Save</button>
       <button id="btn-cancel" data-clickable>Cancel</button>
     </div>
 
-    <div id="points">
-      <div class="readout point">
-        <div class="lbl">Start</div>
-        <div class="tc" id="t-start">Not set</div>
+    <div id="points" data-clickable>
+      <div class="readout point" data-clickable>
+        <div class="lbl" data-clickable>Start</div>
+        <div class="tc" id="t-start" data-clickable>Not set</div>
       </div>
-      <div class="readout point end">
-        <div class="lbl">End</div>
-        <div class="tc" id="t-end">Not set</div>
+      <div class="readout point end" data-clickable>
+        <div class="lbl" data-clickable>End</div>
+        <div class="tc" id="t-end" data-clickable>Not set</div>
       </div>
     </div>
   </div>
@@ -239,42 +270,69 @@
       iina.postMessage('save', { start: startSec, end: endSec });
     }
 
-    function bindButton(id, action) {
-      var btn = document.getElementById(id);
-      var ignoreNextClick = false;
+    var buttonActions = {
+      'btn-start': function () { markStart(); },
+      'btn-end': function () { markEnd(); },
+      'btn-save': saveSelection,
+      'btn-cancel': function () { iina.postMessage('cancel', {}); }
+    };
+    var ignoreNextClick = {};
 
-      btn.addEventListener('mousedown', function (e) {
-        ignoreNextClick = true;
-        e.preventDefault();
-        e.stopPropagation();
-        action.call(btn, e);
-        setTimeout(function () { ignoreNextClick = false; }, 250);
-      });
-
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (ignoreNextClick) {
-          ignoreNextClick = false;
-          return;
-        }
-        action.call(btn, e);
-      });
+    function eventButton(e) {
+      var node = e.target;
+      while (node && node !== document) {
+        if (node.tagName === 'BUTTON') return node;
+        node = node.parentNode;
+      }
+      return null;
     }
 
-    bindButton('btn-start', function () {
-      markStart();
-    });
+    function runButton(btn) {
+      if (!btn || btn.disabled) return;
+      var action = buttonActions[btn.id];
+      if (action) action.call(btn);
+    }
 
-    bindButton('btn-end', function () {
-      markEnd();
-    });
+    function handleButtonMouseDown(e) {
+      var btn = eventButton(e);
+      if (!btn) return;
+      ignoreNextClick[btn.id] = true;
+      e.preventDefault();
+      e.stopPropagation();
+      runButton(btn);
+      setTimeout(function () { ignoreNextClick[btn.id] = false; }, 250);
+    }
 
-    bindButton('btn-save', saveSelection);
+    function handleButtonClick(e) {
+      var btn = eventButton(e);
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (ignoreNextClick[btn.id]) {
+        ignoreNextClick[btn.id] = false;
+        return;
+      }
+      runButton(btn);
+    }
 
-    bindButton('btn-cancel', function () {
-      iina.postMessage('cancel', {});
-    });
+    function handleButtonMouseUp(e) {
+      var btn = eventButton(e);
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (ignoreNextClick[btn.id]) return;
+      ignoreNextClick[btn.id] = true;
+      runButton(btn);
+      setTimeout(function () { ignoreNextClick[btn.id] = false; }, 250);
+    }
+
+    var trimPanel = document.getElementById('trim-panel');
+    trimPanel.addEventListener('mousedown', handleButtonMouseDown, true);
+    trimPanel.addEventListener('mouseup', handleButtonMouseUp, true);
+    trimPanel.addEventListener('click', handleButtonClick, true);
+    document.addEventListener('mousedown', handleButtonMouseDown, true);
+    document.addEventListener('mouseup', handleButtonMouseUp, true);
+    document.addEventListener('click', handleButtonClick, true);
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {

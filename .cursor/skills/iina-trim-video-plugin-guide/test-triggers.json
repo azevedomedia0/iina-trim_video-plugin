@@ -1,0 +1,13 @@
+{
+  "shouldTrigger": [
+    "How do I add a new keyboard shortcut to the IINA trim plugin?",
+    "Why isn't my overlay button click being detected?",
+    "I want to add a new message from the overlay back to the host",
+    "How does the timeline drag work in the trim plugin?",
+    "The ffmpeg export is cutting at the wrong frame — how do I fix it?"
+  ],
+  "shouldNotTrigger": [
+    "How do I install IINA on my Mac?",
+    "Generate a thumbnail image for my blog post"
+  ]
+}

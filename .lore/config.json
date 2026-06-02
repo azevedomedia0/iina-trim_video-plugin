@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "repoName": "azevedomedia0/iina-trim_video-plugin",
+  "scanOn": {
+    "prePush": true
+  },
+  "llm": {
+    "cli": "claude"
+  }
+}
