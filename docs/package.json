@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "vitepress dev --port 3005 --open",
+    "build": "vitepress build",
+    "preview": "vitepress serve --port 5050 --open"
+  },
+  "dependencies": {
+    "@mussi/vitepress-theme": "^1.0.2",
+    "vitepress": "^0.22.3",
+    "vue": "^3.2.31"
+  }
+}

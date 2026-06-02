@@ -1,0 +1,33 @@
+/* Navbar logo size */
+.VPNavBarTitle img {
+  height: 32px !important;
+  width: auto !important;
+}
+
+:root {
+  --iina-blue:    #008BFA;
+  --iina-cyan:    #00D4F9;
+  --iina-purple:  #713BFE;
+  --iina-bg:      #1c1c1e;
+
+  --vt-c-brand:        var(--iina-blue);
+  --vt-c-brand-light:  var(--iina-cyan);
+  --vt-c-brand-dark:   #0068d6;
+}
+
+/* Nav active link */
+.VPNavBarMenuLink.active,
+.VPNavBarMenuLink:hover {
+  color: var(--iina-cyan) !important;
+}
+
+/* Sidebar active */
+.sidebar-link.active {
+  color: var(--iina-cyan) !important;
+  border-left-color: var(--iina-cyan) !important;
+}
+
+/* Inline code */
+code {
+  color: var(--iina-cyan);
+}

@@ -1,0 +1,51 @@
+import baseConfig from '@mussi/vitepress-theme/config'
+import { defineConfigWithTheme } from 'vitepress'
+import type { Config } from '@mussi/vitepress-theme'
+
+export default defineConfigWithTheme<Config>({
+  extends: baseConfig,
+  base: '/iina-trim_video-plugin/',
+  title: 'IINA Trim Video Plugin',
+  description: 'Trim the currently playing video in IINA and save it as a new file — without leaving the player.',
+  lang: 'en-US',
+  scrollOffset: 'header',
+  srcDir: 'src',
+  head: [['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }]],
+
+  themeConfig: {
+    logo: '/favicon.png',
+    nav: [
+      { text: 'Guide', link: '/guide/' },
+    ],
+
+    sidebar: {
+      '/': [
+        {
+          text: 'Guide',
+          items: [
+            { text: 'Installation', link: '/guide/' },
+            { text: 'Documentation', link: '/guide/usage' },
+          ],
+        },
+      ],
+    },
+
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/azevedomedia0/iina-trim_video-plugin' },
+    ],
+
+    footer: {
+      license: {
+        text: 'MIT License',
+        link: 'https://opensource.org/licenses/MIT',
+      },
+      copyright: 'Copyright © 2024 Steven Azevedo',
+    },
+  },
+
+  vite: {
+    optimizeDeps: {
+      exclude: ['@mussi/vitepress-theme'],
+    },
+  },
+})

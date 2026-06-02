@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2c2c2e"/>
+      <stop offset="100%" style="stop-color:#1c1c1e"/>
+    </linearGradient>
+    <linearGradient id="play-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#008BFA"/>
+      <stop offset="100%" style="stop-color:#00D4F9"/>
+    </linearGradient>
+    <linearGradient id="purple-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#713BFE"/>
+      <stop offset="100%" style="stop-color:#5B2FD6"/>
+    </linearGradient>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="96" fill="url(#bg)" />
+  <!-- Timeline bar -->
+  <rect x="30" y="110" width="140" height="5" rx="2.5" fill="#ffffff18"/>
+  <!-- Filled range (blue-cyan) -->
+  <rect x="55" y="110" width="80" height="5" rx="2.5" fill="url(#play-grad)"/>
+  <!-- Left handle (purple) -->
+  <rect x="48" y="100" width="12" height="25" rx="3" fill="url(#purple-grad)"/>
+  <!-- Right handle (blue) -->
+  <rect x="123" y="100" width="12" height="25" rx="3" fill="url(#play-grad)"/>
+  <!-- Scissors pivot -->
+  <circle cx="100" cy="72" r="4" fill="white" opacity="0.9"/>
+  <!-- Scissors top blade -->
+  <path d="M78 65 Q100 55 122 65" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <!-- Scissors bottom blade -->
+  <path d="M78 79 Q100 89 122 79" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.9"/>
+</svg>
