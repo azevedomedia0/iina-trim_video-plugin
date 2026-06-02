@@ -4,6 +4,7 @@ const { frontmatter } = useData()
 </script>
 
 <template>
+  <div id="home">
   <section id="hero">
     <img class="logo" src="/hero.png" height="160" alt="IINA Trim Video Plugin Logo" />
     <h1 class="tagline">IINA Trim Video Plugin</h1>
@@ -27,11 +28,16 @@ const { frontmatter } = useData()
       <p v-html="feature.details" />
     </a>
   </section>
+  </div>
 </template>
 
 <style scoped>
 h1, h2, p, a {
   transition: color 0.5s, background-color 0.5s;
+}
+
+#home {
+  background: url('/background.png') center center / 100% 100% no-repeat;
 }
 
 #hero {
