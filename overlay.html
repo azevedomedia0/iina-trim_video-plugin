@@ -487,6 +487,22 @@
       render();
     });
 
+    iina.onMessage('setStart', function (data) {
+      if (dur <= 0) return;
+      var minFrac = MIN_SECS / dur;
+      sf = clamp(data.frac || 0, 0, ef - minFrac);
+      render();
+      iina.postMessage('loop', { start: sf * dur, end: ef * dur, seekTo: sf * dur });
+    });
+
+    iina.onMessage('setEnd', function (data) {
+      if (dur <= 0) return;
+      var minFrac = MIN_SECS / dur;
+      ef = clamp(data.frac || 1, sf + minFrac, 1);
+      render();
+      iina.postMessage('loop', { start: sf * dur, end: ef * dur, seekTo: ef * dur });
+    });
+
   }());
   </script>
 </body>

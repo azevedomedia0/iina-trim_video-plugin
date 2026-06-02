@@ -6,6 +6,7 @@ let pendingInit = null;
 let setupDone = false;
 let timeObserver = null;
 let thumbDir = null;
+let trimDuration = 0;
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
 
@@ -68,6 +69,20 @@ function setupKeyBindings() {
   });
   input.onKeyDown('ENTER', () => {
     if (trimOpen) { overlay.postMessage('triggerSave', {}); return true; }
+  });
+  input.onKeyDown('Shift+LEFT', () => {
+    if (!trimOpen || trimDuration <= 0) return false;
+    let pos = 0;
+    try { pos = mpv.getNumber('time-pos') || 0; } catch (_) {}
+    overlay.postMessage('setStart', { frac: pos / trimDuration });
+    return true;
+  });
+  input.onKeyDown('Shift+RIGHT', () => {
+    if (!trimOpen || trimDuration <= 0) return false;
+    let pos = 0;
+    try { pos = mpv.getNumber('time-pos') || 0; } catch (_) {}
+    overlay.postMessage('setEnd', { frac: pos / trimDuration });
+    return true;
   });
 }
 
@@ -162,6 +177,7 @@ async function toggleTrim() {
   let duration = 0;
   try { duration = mpv.getNumber('duration') || 0; } catch (_) {}
   if (duration <= 0) { core.osd('No video loaded'); return; }
+  trimDuration = duration;
 
   let currentPos = 0;
   try { currentPos = mpv.getNumber('time-pos') || 0; } catch (_) {}
@@ -187,6 +203,7 @@ async function toggleTrim() {
 
 function closeTrim() {
   trimOpen = false;
+  trimDuration = 0;
   overlay.setClickable(false);
   overlay.hide();
   stopTimeObserver();
