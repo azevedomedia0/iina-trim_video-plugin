@@ -258,8 +258,8 @@
       </div>
       <div id="track-fill"></div>
       <div id="playhead"></div>
-      <div id="hs" class="handle" data-clickable><div class="grip"></div></div>
-      <div id="he" class="handle" data-clickable><div class="grip"></div></div>
+      <div id="hs" class="handle" data-clickable><div class="grip" data-clickable></div></div>
+      <div id="he" class="handle" data-clickable><div class="grip" data-clickable></div></div>
     </div>
   </div>
 
@@ -476,9 +476,13 @@
       sf = posFrac;
       ef = 1;
       curFrac = posFrac;
-      thumbs = data.thumbs || [];
-      renderThumbs();
+      try { renderThumbs(); } catch (_) {}
       render();
+    });
+
+    iina.onMessage('thumbs', function (data) {
+      thumbs = data.thumbs || [];
+      try { renderThumbs(); } catch (_) {}
     });
 
     iina.onMessage('time', function (data) {

@@ -171,7 +171,7 @@ async function cleanupThumbnails() {
 
 // ── Toggle ─────────────────────────────────────────────────────────────────
 
-async function toggleTrim() {
+function toggleTrim() {
   if (trimOpen) { closeTrim(); return; }
 
   let duration = 0;
@@ -182,9 +182,6 @@ async function toggleTrim() {
   let currentPos = 0;
   try { currentPos = mpv.getNumber('time-pos') || 0; } catch (_) {}
 
-  const inputPath = mpv.getString('path');
-  const thumbs = inputPath ? await generateThumbnails(inputPath, duration) : [];
-
   // Start looping from current position to end of video
   setTrimLoop(currentPos, duration);
 
@@ -193,11 +190,19 @@ async function toggleTrim() {
   overlay.setClickable(true);
   startTimeObserver();
 
-  const initData = { duration, currentPos, thumbs };
+  const initData = { duration, currentPos };
   if (overlayReady) {
     overlay.postMessage('init', initData);
   } else {
     pendingInit = initData;
+  }
+
+  // Generate thumbnails in the background and send when ready
+  const inputPath = mpv.getString('path');
+  if (inputPath) {
+    generateThumbnails(inputPath, duration).then(thumbs => {
+      if (trimOpen) overlay.postMessage('thumbs', { thumbs });
+    }).catch(() => {});
   }
 }
 
