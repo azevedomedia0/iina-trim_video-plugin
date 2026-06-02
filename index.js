@@ -6,6 +6,7 @@ let wasPlaying = false;
 event.on('iina.window-loaded', () => {
   setupOverlay();
   setupMenu();
+  setupKeyBindings();
 });
 
 function setupMenu() {
@@ -26,6 +27,15 @@ function setupOverlay() {
 
   overlay.onMessage('seek', ({ pos }) => {
     try { mpv.set('time-pos', pos); } catch (_) {}
+  });
+}
+
+function setupKeyBindings() {
+  iina.input.onKeyDown('ESC', () => {
+    if (trimOpen) { closeTrim(); return true; }
+  });
+  iina.input.onKeyDown('ENTER', () => {
+    if (trimOpen) { overlay.postMessage('triggerSave', {}); return true; }
   });
 }
 

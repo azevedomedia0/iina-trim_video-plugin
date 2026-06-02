@@ -190,13 +190,13 @@
   </style>
 </head>
 <body>
-  <div id="trim-panel">
-    <div id="timeline">
+  <div id="trim-panel" data-clickable>
+    <div id="timeline" data-clickable>
       <div id="track-bg"></div>
       <div id="track-fill"></div>
       <div id="playhead"></div>
-      <div id="hs" class="handle"><div class="grip"></div></div>
-      <div id="he" class="handle"><div class="grip"></div></div>
+      <div id="hs" class="handle" data-clickable><div class="grip"></div></div>
+      <div id="he" class="handle" data-clickable><div class="grip"></div></div>
     </div>
     <div id="info-row">
       <div class="time-block">
@@ -211,8 +211,8 @@
         <span class="tc" id="t-end">–:––</span>
       </div>
       <div id="divider"></div>
-      <button id="btn-save" disabled>Save</button>
-      <button id="btn-cancel">Cancel</button>
+      <button id="btn-save" data-clickable disabled>Save</button>
+      <button id="btn-cancel" data-clickable>Cancel</button>
     </div>
   </div>
 
@@ -391,6 +391,12 @@
     window.addEventListener('resize', render);
 
     // ── Messages from plugin ─────────────────────────────────────────────────
+
+    iina.onMessage('triggerSave', function () {
+      if (!document.getElementById('btn-save').disabled) {
+        iina.postMessage('save', { start: sf * dur, end: ef * dur });
+      }
+    });
 
     iina.onMessage('init', function (data) {
       dur = data.duration || 0;
