@@ -2,6 +2,9 @@ import baseConfig from '@mussi/vitepress-theme/config'
 import { defineConfigWithTheme } from 'vitepress'
 import type { Config } from '@mussi/vitepress-theme'
 
+const isProd = process.env.NODE_ENV === 'production'
+const siteBase = isProd ? '/iina-trim_video-plugin/' : '/'
+
 const base = async () => {
   const config = await (baseConfig as () => Promise<any>)()
   config.head = (config.head || []).filter(
@@ -13,16 +16,16 @@ const base = async () => {
 
 export default defineConfigWithTheme<Config>({
   extends: base,
-  base: process.env.NODE_ENV === 'production' ? '/iina-trim_video-plugin/' : '/',
+  base: siteBase,
   title: 'IINA Trim Video Plugin',
   description: 'Trim the currently playing video in IINA and save it as a new file — without leaving the player.',
   lang: 'en-US',
   scrollOffset: 'header',
   srcDir: 'src',
-  head: [['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }]],
+  head: [['link', { rel: 'icon', type: 'image/png', href: `${siteBase}favicon.png` }]],
 
   themeConfig: {
-    logo: '/favicon.png',
+    logo: `${siteBase}favicon.png`,
     nav: [
       { text: 'Guide', link: '/guide/' },
     ],

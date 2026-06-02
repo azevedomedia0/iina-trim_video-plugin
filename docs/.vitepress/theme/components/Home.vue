@@ -4,7 +4,7 @@ const { frontmatter } = useData()
 </script>
 
 <template>
-  <div id="home">
+  <div id="home" :style="{ backgroundImage: `url(${withBase('/background.png')})` }">
   <section id="hero">
     <img class="logo" src="/hero.png" height="160" alt="IINA Trim Video Plugin Logo" />
     <h1 class="tagline">IINA Trim Video Plugin</h1>
@@ -37,7 +37,9 @@ h1, h2, p, a {
 }
 
 #home {
-  background: url('/background.png') center center / 100% 100% no-repeat;
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 #hero {
