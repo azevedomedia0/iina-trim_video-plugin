@@ -20,46 +20,66 @@
       top: 0;
       left: 0;
       right: 0;
-      background: rgba(18, 18, 18, 0.97);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(10, 10, 10, 0.98);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       padding: 42px 18px 16px;
     }
 
     #timeline {
       position: relative;
-      height: 36px;
+      height: 44px;
       margin-top: 10px;
       cursor: crosshair;
     }
 
     #track-bg {
       position: absolute;
-      top: 14px;
+      top: 10px;
       left: 8px;
       right: 8px;
-      height: 8px;
+      height: 24px;
       border-radius: 4px;
-      background: rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    #thumbnails {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    #thumbnails img {
+      height: 100%;
+      width: auto;
+      flex-shrink: 0;
+      object-fit: cover;
     }
 
     #track-fill {
       position: absolute;
-      top: 14px;
-      height: 8px;
+      top: 10px;
+      height: 24px;
       pointer-events: none;
-      background: rgba(10, 132, 255, 0.7);
+      background: rgba(255, 214, 10, 0.35);
       border-radius: 2px;
+      z-index: 2;
     }
 
     /* Playhead — thin white line showing current seek position */
     #playhead {
       position: absolute;
-      top: 8px;
+      top: 6px;
       width: 2px;
-      height: 20px;
-      background: rgba(255, 255, 255, 0.75);
+      height: 32px;
+      background: rgba(255, 255, 255, 0.9);
       margin-left: -1px;
       border-radius: 1px;
       pointer-events: none;
@@ -69,29 +89,29 @@
 
     .handle {
       position: absolute;
-      top: 8px;
-      width: 16px;
-      height: 20px;
-      background: #0A84FF;
-      border-radius: 3px;
+      top: 10px;
+      width: 18px;
+      height: 24px;
+      background: #FFD60A;
+      border-radius: 4px;
       transform: translateX(-50%);
       cursor: ew-resize;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 1px 6px rgba(10, 132, 255, 0.5);
+      box-shadow: 0 1px 8px rgba(255, 214, 10, 0.45);
       z-index: 10;
       transition: background 0.1s;
     }
 
     .handle:hover, .handle.active {
-      background: #3a9fff;
+      background: #FFE54C;
     }
 
     .grip {
       width: 2px;
-      height: 10px;
-      background: rgba(255, 255, 255, 0.5);
+      height: 12px;
+      background: rgba(0, 0, 0, 0.35);
       border-radius: 1px;
       pointer-events: none;
     }
@@ -113,8 +133,8 @@
     }
 
     .lbl {
-      color: rgba(255, 255, 255, 0.5);
-      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 11px;
       letter-spacing: 1px;
       text-transform: uppercase;
       margin-bottom: 3px;
@@ -122,7 +142,7 @@
     }
 
     .tc {
-      color: #0A84FF;
+      color: #FFD60A;
       font-size: 14px;
       font-family: 'Menlo', 'Monaco', monospace;
       font-weight: 700;
@@ -131,12 +151,12 @@
     #dur-block {
       flex: 1;
       text-align: center;
-      color: rgba(255, 255, 255, 0.4);
-      font-size: 12px;
+      color: rgba(255, 255, 255, 0.35);
+      font-size: 11px;
     }
 
     #dur-val {
-      color: rgba(255, 255, 255, 0.7);
+      color: rgba(255, 255, 255, 0.65);
       font-size: 14px;
       font-family: 'Menlo', 'Monaco', monospace;
     }
@@ -160,17 +180,17 @@
     }
 
     #btn-save {
-      background: #0A84FF;
-      color: #fff;
-      box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4);
+      background: #FFD60A;
+      color: #000;
+      box-shadow: 0 2px 8px rgba(255, 214, 10, 0.35);
     }
 
     #btn-save:hover:not(:disabled) {
-      background: #3a9fff;
+      background: #FFE54C;
     }
 
     #btn-save:disabled {
-      background: rgba(10, 132, 255, 0.3);
+      background: rgba(255, 214, 10, 0.25);
       box-shadow: none;
       cursor: not-allowed;
       opacity: 0.6;
@@ -220,7 +240,9 @@
       <button id="btn-cancel" data-clickable>Cancel</button>
     </div>
     <div id="timeline" data-clickable>
-      <div id="track-bg"></div>
+      <div id="track-bg">
+        <div id="thumbnails"></div>
+      </div>
       <div id="track-fill"></div>
       <div id="playhead"></div>
       <div id="hs" class="handle" data-clickable><div class="grip"></div></div>
@@ -236,6 +258,7 @@
     var curFrac = 0;   // playhead fraction
     var dragging = null;
     var MIN_SECS = 1;
+    var thumbs = [];
 
     function fmt(s) {
       var m = Math.floor(s / 60);
@@ -244,12 +267,10 @@
       return m + ':' + rem;
     }
 
-    // Returns the track's bounding rect (viewport-relative)
     function trackRect() {
       return document.getElementById('track-bg').getBoundingClientRect();
     }
 
-    // Returns the offset of the track's left edge within #timeline
     function trackOffset() {
       var b = trackRect();
       var tl = document.getElementById('timeline').getBoundingClientRect();
@@ -260,10 +281,24 @@
       return Math.max(lo, Math.min(hi, v));
     }
 
-    // Convert viewport x to a 0–1 fraction along the track
     function fracAt(x) {
       var b = trackRect();
       return clamp((x - b.left) / b.width, 0, 1);
+    }
+
+    function renderThumbs() {
+      var container = document.getElementById('thumbnails');
+      container.innerHTML = '';
+      if (!thumbs || thumbs.length === 0) return;
+      var b = trackRect();
+      var count = thumbs.length;
+      var w = b.width / count;
+      for (var i = 0; i < count; i++) {
+        var img = document.createElement('img');
+        img.src = 'file://' + thumbs[i];
+        img.style.width = w + 'px';
+        container.appendChild(img);
+      }
     }
 
     function render() {
@@ -294,10 +329,9 @@
       document.getElementById('btn-save').disabled = (ef - sf) * dur < MIN_SECS;
     }
 
-    // ── Drag capture helpers ─────────────────────────────────────────────────
-    // Show a full-screen transparent data-clickable div while dragging so
-    // IINA routes every mousemove/mouseup to the webview regardless of where
-    // the cursor travels outside the trim panel.
+    function sendLoop(seekTo) {
+      iina.postMessage('loop', { start: sf * dur, end: ef * dur, seekTo: seekTo != null ? seekTo : null });
+    }
 
     var dragCapture = document.getElementById('drag-capture');
 
@@ -316,8 +350,6 @@
       dragging = null;
     }
 
-    // ── Handle drag ──────────────────────────────────────────────────────────
-
     document.getElementById('hs').addEventListener('mousedown', function (e) {
       startDrag('start', e);
     });
@@ -330,19 +362,21 @@
       if (!dragging || dur <= 0) return;
       var f = fracAt(e.clientX);
       var minFrac = MIN_SECS / dur;
+      var seekTo = null;
       if (dragging === 'start') {
         sf = clamp(f, 0, ef - minFrac);
+        seekTo = sf * dur;
       } else {
         ef = clamp(f, sf + minFrac, 1);
+        seekTo = ef * dur;
       }
       render();
+      sendLoop(seekTo);
     });
 
     document.addEventListener('mouseup', function () {
       if (dragging) endDrag();
     });
-
-    // ── Timeline click: snap nearest handle and seek ─────────────────────────
 
     document.getElementById('timeline').addEventListener('mousedown', function (e) {
       var t = e.target;
@@ -355,21 +389,22 @@
       var distE = Math.abs(f - ef);
 
       var which;
+      var seekTo;
       if (distS <= distE) {
         sf = clamp(f, 0, ef - minFrac);
         which = 'start';
+        seekTo = sf * dur;
       } else {
         ef = clamp(f, sf + minFrac, 1);
         which = 'end';
+        seekTo = ef * dur;
       }
 
       curFrac = f;
-      render();                                    // update times BEFORE stopPropagation
-      iina.postMessage('seek', { pos: f * dur });
-      startDrag(which, e);                         // sets dragging + capture div
+      render();
+      sendLoop(seekTo);
+      startDrag(which, e);
     });
-
-    // ── Buttons ──────────────────────────────────────────────────────────────
 
     document.getElementById('btn-save').addEventListener('click', function () {
       if (this.disabled) return;
@@ -379,8 +414,6 @@
     document.getElementById('btn-cancel').addEventListener('click', function () {
       iina.postMessage('cancel', {});
     });
-
-    // ── Keyboard shortcuts ───────────────────────────────────────────────────
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
@@ -392,30 +425,30 @@
         iina.postMessage('save', { start: sf * dur, end: ef * dur });
         return;
       }
-      // Arrow keys: nudge active handle by 1 frame (~1/30s)
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         if (dur <= 0) return;
         var delta = (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1/30) / dur;
         var minFrac = MIN_SECS / dur;
-        // Nudge whichever handle is closer to the playhead
         var distS = Math.abs(curFrac - sf);
         var distE = Math.abs(curFrac - ef);
+        var seekTo;
         if (distS <= distE) {
           sf = clamp(sf + delta, 0, ef - minFrac);
+          seekTo = sf * dur;
         } else {
           ef = clamp(ef + delta, sf + minFrac, 1);
+          seekTo = ef * dur;
         }
         render();
+        sendLoop(seekTo);
       }
     });
 
-    // ── Resize ───────────────────────────────────────────────────────────────
+    window.addEventListener('resize', function () {
+      renderThumbs();
+      render();
+    });
 
-    window.addEventListener('resize', render);
-
-    // ── Messages from plugin ─────────────────────────────────────────────────
-
-    // Signal plugin that overlay JS is fully set up and ready to receive init.
     iina.postMessage('ready', {});
 
     iina.onMessage('triggerSave', function () {
@@ -430,6 +463,14 @@
       sf = posFrac;
       ef = 1;
       curFrac = posFrac;
+      thumbs = data.thumbs || [];
+      renderThumbs();
+      render();
+    });
+
+    iina.onMessage('time', function (data) {
+      if (dur <= 0) return;
+      curFrac = clamp((data.pos || 0) / dur, 0, 1);
       render();
     });
 

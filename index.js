@@ -1,14 +1,13 @@
 const { console: log, core, event, mpv, overlay, utils, menu, input } = iina;
 
 let trimOpen = false;
-let wasPlaying = false;
 let overlayReady = false;
 let pendingInit = null;
 let setupDone = false;
+let timeObserver = null;
+let thumbDir = null;
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
-// Guard against double-setup and against iina.window-loaded never firing
-// (e.g. when the plugin is installed while a window is already open).
 
 function doSetup() {
   if (setupDone) return;
@@ -33,8 +32,6 @@ function setupMenu() {
 function setupOverlay() {
   overlay.loadFile('overlay.html');
 
-  // Overlay signals when its JS is ready to receive messages.
-  // Any init data queued before this point is flushed now.
   overlay.onMessage('ready', () => {
     overlayReady = true;
     if (pendingInit) {
@@ -54,6 +51,13 @@ function setupOverlay() {
   overlay.onMessage('seek', ({ pos }) => {
     try { mpv.set('time-pos', pos); } catch (_) {}
   });
+
+  overlay.onMessage('loop', ({ start, end, seekTo }) => {
+    setTrimLoop(start, end);
+    if (seekTo != null) {
+      try { mpv.set('time-pos', seekTo); } catch (_) {}
+    }
+  });
 }
 
 // ── Key bindings ───────────────────────────────────────────────────────────
@@ -67,9 +71,92 @@ function setupKeyBindings() {
   });
 }
 
+// ── Time observer ──────────────────────────────────────────────────────────
+
+function startTimeObserver() {
+  stopTimeObserver();
+  timeObserver = setInterval(() => {
+    if (!trimOpen) return;
+    let pos = 0;
+    try { pos = mpv.getNumber('time-pos') || 0; } catch (_) {}
+    overlay.postMessage('time', { pos });
+  }, 100);
+}
+
+function stopTimeObserver() {
+  if (timeObserver) {
+    clearInterval(timeObserver);
+    timeObserver = null;
+  }
+}
+
+// ── A-B loop helpers ───────────────────────────────────────────────────────
+
+function setTrimLoop(startSec, endSec) {
+  try {
+    mpv.set('ab-loop-a', startSec);
+    mpv.set('ab-loop-b', endSec);
+  } catch (_) {}
+}
+
+function clearTrimLoop() {
+  try {
+    mpv.set('ab-loop-a', 'no');
+    mpv.set('ab-loop-b', 'no');
+  } catch (_) {}
+}
+
+// ── Thumbnail generation ───────────────────────────────────────────────────
+
+async function generateThumbnails(inputPath, duration) {
+  if (!utils.fileInPath('ffmpeg')) return [];
+  if (duration <= 0) return [];
+
+  const MAX_THUMBS = 20;
+  const thumbW = 120;
+  const interval = Math.max(1, Math.floor(duration / MAX_THUMBS));
+  thumbDir = `/tmp/iina-trim-${Date.now()}`;
+
+  try {
+    await utils.exec('mkdir', ['-p', thumbDir]);
+  } catch (_) {
+    thumbDir = null;
+    return [];
+  }
+
+  try {
+    await utils.exec('ffmpeg', [
+      '-ss', '0',
+      '-i', inputPath,
+      '-vf', `fps=1/${interval},scale=${thumbW}:-1`,
+      '-frames:v', String(MAX_THUMBS),
+      '-vsync', 'vfr',
+      `${thumbDir}/thumb_%03d.jpg`
+    ]);
+  } catch (_) {
+    // thumbnail generation is best-effort
+  }
+
+  let files = [];
+  try {
+    const { stdout } = await utils.exec('ls', [thumbDir]);
+    files = stdout.trim().split('\n').filter(f => f.endsWith('.jpg')).sort();
+  } catch (_) {}
+
+  return files.map(f => `${thumbDir}/${f}`);
+}
+
+async function cleanupThumbnails() {
+  if (!thumbDir) return;
+  try {
+    await utils.exec('rm', ['-rf', thumbDir]);
+  } catch (_) {}
+  thumbDir = null;
+}
+
 // ── Toggle ─────────────────────────────────────────────────────────────────
 
-function toggleTrim() {
+async function toggleTrim() {
   if (trimOpen) { closeTrim(); return; }
 
   let duration = 0;
@@ -79,18 +166,21 @@ function toggleTrim() {
   let currentPos = 0;
   try { currentPos = mpv.getNumber('time-pos') || 0; } catch (_) {}
 
-  wasPlaying = !mpv.getFlag('pause');
-  mpv.set('pause', true);
+  const inputPath = mpv.getString('path');
+  const thumbs = inputPath ? await generateThumbnails(inputPath, duration) : [];
+
+  // Start looping from current position to end of video
+  setTrimLoop(currentPos, duration);
 
   trimOpen = true;
   overlay.show();
   overlay.setClickable(true);
+  startTimeObserver();
 
-  const initData = { duration, currentPos };
+  const initData = { duration, currentPos, thumbs };
   if (overlayReady) {
     overlay.postMessage('init', initData);
   } else {
-    // Overlay webview hasn't finished loading yet; queue until ready.
     pendingInit = initData;
   }
 }
@@ -99,9 +189,9 @@ function closeTrim() {
   trimOpen = false;
   overlay.setClickable(false);
   overlay.hide();
-  if (wasPlaying) {
-    try { mpv.set('pause', false); } catch (_) {}
-  }
+  stopTimeObserver();
+  clearTrimLoop();
+  cleanupThumbnails();
 }
 
 // ── Save ───────────────────────────────────────────────────────────────────
