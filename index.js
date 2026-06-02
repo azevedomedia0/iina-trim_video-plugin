@@ -186,8 +186,8 @@ function toggleTrim() {
   setTrimLoop(currentPos, duration);
 
   trimOpen = true;
-  overlay.show();
   overlay.setClickable(true);
+  overlay.show();
   startTimeObserver();
 
   const initData = { duration, currentPos };

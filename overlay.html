@@ -20,6 +20,7 @@
       top: 0;
       left: 0;
       right: 0;
+      z-index: 1000;
       background: rgba(10, 10, 10, 0.98);
       -webkit-backdrop-filter: blur(16px);
       backdrop-filter: blur(16px);
@@ -380,7 +381,7 @@
       startDrag('end', e);
     });
 
-    document.addEventListener('mousemove', function (e) {
+    function updateDrag(e) {
       if (!dragging || dur <= 0) return;
       var f = fracAt(e.clientX);
       var minFrac = MIN_SECS / dur;
@@ -392,12 +393,20 @@
         ef = clamp(f, sf + minFrac, 1);
         seekTo = ef * dur;
       }
+      curFrac = f;
       render();
       sendLoop(seekTo);
-    });
+      e.preventDefault();
+      e.stopPropagation();
+    }
 
-    document.addEventListener('mouseup', function () {
+    dragCapture.addEventListener('mousemove', updateDrag);
+    document.getElementById('trim-panel').addEventListener('mousemove', updateDrag);
+
+    dragCapture.addEventListener('mouseup', function (e) {
       if (dragging) endDrag();
+      e.preventDefault();
+      e.stopPropagation();
     });
 
     document.getElementById('timeline').addEventListener('mousedown', function (e) {
@@ -428,12 +437,35 @@
       startDrag(which, e);
     });
 
-    document.getElementById('btn-save').addEventListener('click', function () {
+    function bindButton(id, action) {
+      var btn = document.getElementById(id);
+      var ignoreNextClick = false;
+
+      btn.addEventListener('mousedown', function (e) {
+        ignoreNextClick = true;
+        e.preventDefault();
+        e.stopPropagation();
+        action.call(btn, e);
+        setTimeout(function () { ignoreNextClick = false; }, 250);
+      });
+
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (ignoreNextClick) {
+          ignoreNextClick = false;
+          return;
+        }
+        action.call(btn, e);
+      });
+    }
+
+    bindButton('btn-save', function () {
       if (this.disabled) return;
       iina.postMessage('save', { start: sf * dur, end: ef * dur });
     });
 
-    document.getElementById('btn-cancel').addEventListener('click', function () {
+    bindButton('btn-cancel', function () {
       iina.postMessage('cancel', {});
     });
 
