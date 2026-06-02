@@ -25,7 +25,7 @@ brew install ffmpeg
 1. Open IINA → Preferences → Plugins
 2. Click **+** and enter the GitHub URL:
    ```
-   https://github.com/azevedomedia0/iina-trim
+   https://github.com/azevedomedia0/iina-trim_video-plugin
    ```
 
 **Manual:**
