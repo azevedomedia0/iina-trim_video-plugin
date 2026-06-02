@@ -426,9 +426,10 @@
 
     iina.onMessage('init', function (data) {
       dur = data.duration || 0;
-      sf = 0;
+      var posFrac = dur > 0 ? clamp((data.currentPos || 0) / dur, 0, 1) : 0;
+      sf = posFrac;
       ef = 1;
-      curFrac = dur > 0 ? clamp((data.currentPos || 0) / dur, 0, 1) : 0;
+      curFrac = posFrac;
       render();
     });
 

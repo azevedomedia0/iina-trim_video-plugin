@@ -140,8 +140,8 @@ async function handleSave(startSec, endSec) {
   try {
     const { status } = await utils.exec('ffmpeg', [
       '-ss', String(startSec),
-      '-to', String(endSec),
       '-i', inputPath,
+      '-t', String(endSec - startSec),
       '-c', 'copy',
       '-y',
       savePath
