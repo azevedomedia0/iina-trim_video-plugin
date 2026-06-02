@@ -108,6 +108,15 @@
       background: #FFE54C;
     }
 
+    #he.handle {
+      background: #0A84FF;
+      box-shadow: 0 1px 8px rgba(10, 132, 255, 0.45);
+    }
+
+    #he.handle:hover, #he.handle.active {
+      background: #3a9fff;
+    }
+
     .grip {
       width: 2px;
       height: 12px;
@@ -146,6 +155,10 @@
       font-size: 14px;
       font-family: 'Menlo', 'Monaco', monospace;
       font-weight: 700;
+    }
+
+    .tc.blue {
+      color: #0A84FF;
     }
 
     #dur-block {
@@ -233,7 +246,7 @@
       </div>
       <div class="time-block right">
         <span class="lbl">Stop</span>
-        <span class="tc" id="t-end">–:––</span>
+        <span class="tc blue" id="t-end">–:––</span>
       </div>
       <div id="divider"></div>
       <button id="btn-save" data-clickable disabled>Save</button>
