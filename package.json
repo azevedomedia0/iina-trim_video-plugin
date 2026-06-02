@@ -1,0 +1,13 @@
+{
+  "name": "iina-trim",
+  "version": "0.0.1",
+  "description": "IINA plugin to trim videos and save as new files",
+  "main": "index.js",
+  "scripts": {},
+  "keywords": ["iina", "plugin", "trim", "video", "ffmpeg"],
+  "author": "Steven Azevedo",
+  "license": "MIT",
+  "devDependencies": {
+    "iina-plugin-definition": "^0.99.3"
+  }
+}
