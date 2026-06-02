@@ -188,9 +188,20 @@
       color: #ff6b6b;
       border-color: rgba(220, 50, 50, 0.4);
     }
+
+    /* Full-screen transparent layer shown during drag so IINA sends
+       mousemove/mouseup regardless of where the cursor travels. */
+    #drag-capture {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 999;
+      cursor: ew-resize;
+    }
   </style>
 </head>
 <body>
+  <div id="drag-capture" data-clickable></div>
   <div id="trim-panel" data-clickable>
     <div id="info-row">
       <div class="time-block">
@@ -284,21 +295,24 @@
     }
 
     // ── Drag capture helpers ─────────────────────────────────────────────────
-    // While dragging, expand data-clickable to the full page so IINA keeps
-    // sending mousemove/mouseup even when the cursor leaves the trim panel.
+    // Show a full-screen transparent data-clickable div while dragging so
+    // IINA routes every mousemove/mouseup to the webview regardless of where
+    // the cursor travels outside the trim panel.
+
+    var dragCapture = document.getElementById('drag-capture');
 
     function startDrag(which, e) {
       dragging = which;
       document.getElementById(which === 'start' ? 'hs' : 'he').classList.add('active');
-      document.documentElement.setAttribute('data-clickable', '');
+      dragCapture.style.display = 'block';
       e.preventDefault();
       e.stopPropagation();
     }
 
     function endDrag() {
+      dragCapture.style.display = 'none';
       document.getElementById('hs').classList.remove('active');
       document.getElementById('he').classList.remove('active');
-      document.documentElement.removeAttribute('data-clickable');
       dragging = null;
     }
 
@@ -340,17 +354,19 @@
       var distS = Math.abs(f - sf);
       var distE = Math.abs(f - ef);
 
+      var which;
       if (distS <= distE) {
         sf = clamp(f, 0, ef - minFrac);
-        startDrag('start', e);
+        which = 'start';
       } else {
         ef = clamp(f, sf + minFrac, 1);
-        startDrag('end', e);
+        which = 'end';
       }
 
       curFrac = f;
-      render();
+      render();                                    // update times BEFORE stopPropagation
       iina.postMessage('seek', { pos: f * dur });
+      startDrag(which, e);                         // sets dragging + capture div
     });
 
     // ── Buttons ──────────────────────────────────────────────────────────────
