@@ -5,7 +5,6 @@ let overlayReady = false;
 let pendingInit = null;
 let setupDone = false;
 let timeObserver = null;
-let thumbDir = null;
 let trimDuration = 0;
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
@@ -58,6 +57,10 @@ function setupOverlay() {
     if (seekTo != null) {
       try { mpv.set('time-pos', seekTo); } catch (_) {}
     }
+  });
+
+  overlay.onMessage('clearLoop', () => {
+    clearTrimLoop();
   });
 }
 
@@ -121,54 +124,6 @@ function clearTrimLoop() {
   } catch (_) {}
 }
 
-// ── Thumbnail generation ───────────────────────────────────────────────────
-
-async function generateThumbnails(inputPath, duration) {
-  if (!utils.fileInPath('ffmpeg')) return [];
-  if (duration <= 0) return [];
-
-  const MAX_THUMBS = 20;
-  const thumbW = 120;
-  const interval = Math.max(1, Math.floor(duration / MAX_THUMBS));
-  thumbDir = `/tmp/iina-trim-${Date.now()}`;
-
-  try {
-    await utils.exec('mkdir', ['-p', thumbDir]);
-  } catch (_) {
-    thumbDir = null;
-    return [];
-  }
-
-  try {
-    await utils.exec('ffmpeg', [
-      '-ss', '0',
-      '-i', inputPath,
-      '-vf', `fps=1/${interval},scale=${thumbW}:-1`,
-      '-frames:v', String(MAX_THUMBS),
-      '-vsync', 'vfr',
-      `${thumbDir}/thumb_%03d.jpg`
-    ]);
-  } catch (_) {
-    // thumbnail generation is best-effort
-  }
-
-  let files = [];
-  try {
-    const { stdout } = await utils.exec('ls', [thumbDir]);
-    files = stdout.trim().split('\n').filter(f => f.endsWith('.jpg')).sort();
-  } catch (_) {}
-
-  return files.map(f => `${thumbDir}/${f}`);
-}
-
-async function cleanupThumbnails() {
-  if (!thumbDir) return;
-  try {
-    await utils.exec('rm', ['-rf', thumbDir]);
-  } catch (_) {}
-  thumbDir = null;
-}
-
 // ── Toggle ─────────────────────────────────────────────────────────────────
 
 function toggleTrim() {
@@ -179,38 +134,19 @@ function toggleTrim() {
   if (duration <= 0) { core.osd('No video loaded'); return; }
   trimDuration = duration;
 
-  let fps = 30;
-  try { fps = mpv.getNumber('container-fps') || fps; } catch (_) {}
-  try { fps = mpv.getNumber('estimated-vf-fps') || fps; } catch (_) {}
-  if (fps <= 0) fps = 30;
-
-  const frameDuration = 1 / fps;
-  let defaultStart = duration > 1 ? 1 : 0;
-  const defaultEnd = Math.max(0, duration - frameDuration);
-  if (defaultEnd < defaultStart) defaultStart = 0;
-  if (defaultEnd - defaultStart < 1) defaultStart = 0;
-
-  // Start looping over the default trim range.
-  setTrimLoop(defaultStart, defaultEnd);
+  let currentPos = 0;
+  try { currentPos = mpv.getNumber('time-pos') || 0; } catch (_) {}
 
   trimOpen = true;
   overlay.setClickable(true);
   overlay.show();
   startTimeObserver();
 
-  const initData = { duration, start: defaultStart, end: defaultEnd, frameDuration };
+  const initData = { duration, currentPos };
   if (overlayReady) {
     overlay.postMessage('init', initData);
   } else {
     pendingInit = initData;
-  }
-
-  // Generate thumbnails in the background and send when ready
-  const inputPath = mpv.getString('path');
-  if (inputPath) {
-    generateThumbnails(inputPath, duration).then(thumbs => {
-      if (trimOpen) overlay.postMessage('thumbs', { thumbs });
-    }).catch(() => {});
   }
 }
 
@@ -221,12 +157,16 @@ function closeTrim() {
   overlay.hide();
   stopTimeObserver();
   clearTrimLoop();
-  cleanupThumbnails();
 }
 
 // ── Save ───────────────────────────────────────────────────────────────────
 
 async function handleSave(startSec, endSec) {
+  if (!(endSec > startSec)) {
+    core.osd('Set a valid start and end point');
+    return;
+  }
+
   const inputPath = mpv.getString('path');
   if (!inputPath) { core.osd('No file loaded'); return; }
 

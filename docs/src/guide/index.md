@@ -41,5 +41,5 @@ The plugin requests the following IINA permissions:
 |---|---|
 | `show-osd` | Display on-screen messages |
 | `show-alert` | Show native dialogs |
-| `video-overlay` | Render the trim timeline on the video |
+| `video-overlay` | Render the trim controls on the video |
 | `shell-execute` | Run `ffmpeg` to perform the export |

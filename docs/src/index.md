@@ -3,7 +3,7 @@ page: true
 sidebar: false
 features:
   - title: 🎬 In-Player Trimming
-    details: Drag in/out handles on an overlay timeline directly inside IINA — no app switching required.
+    details: Mark start and end points from the current playback position directly inside IINA — no app switching required.
     link: /guide/usage.html
   - title: ⚡ Keyframe-Accurate Export
     details: Uses <code>ffmpeg -c copy</code> for instant exports with no re-encoding. Fast and lossless.

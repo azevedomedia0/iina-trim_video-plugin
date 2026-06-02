@@ -6,8 +6,8 @@ Trim the currently playing video in [IINA](https://iina.io) and save it as a new
 
 ## Features
 
-- Draggable in/out handles on a timeline overlay
-- Live start, end, and duration readout
+- Mark start and end points from the current playback position
+- Live current time, start, end, and duration readout
 - Keyframe-accurate export via ffmpeg (fast, no re-encoding)
 - Saves to a new file via macOS save dialog (original is never modified)
 
@@ -39,8 +39,8 @@ brew install ffmpeg
 
 1. Open a video in IINA
 2. Trigger trim mode via **Plugins → Trim Video…** or press **⇧⌘T**
-3. Drag the left handle to set the start point, right handle for the end
-4. Click anywhere on the timeline strip to seek to that position
+3. Play or seek to the desired in point, then click **Start Point**
+4. Play or seek to the desired out point, then click **End Point**
 5. Click **Save** — choose a filename and location
 6. The trimmed clip is saved; original is untouched
 
@@ -48,7 +48,7 @@ Press **Cancel** or **⇧⌘T** again to close without saving.
 
 ## Notes
 
-- Export uses `ffmpeg -c copy`, so the cut snaps to the nearest keyframe. For most content this is within ~1 second of the handle position.
+- Export uses `ffmpeg -c copy`, so the cut snaps to the nearest keyframe. For most content this is within ~1 second of the marked point.
 - The plugin appears under IINA's **Plugins** menu (not File menu).
 
 ## License
