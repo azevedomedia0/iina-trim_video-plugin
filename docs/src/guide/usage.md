@@ -31,13 +31,36 @@ The overlay shows a timeline strip spanning the full video duration, with two dr
 - **Left handle** — sets the **start** (in point) of your trim
 - **Right handle** — sets the **end** (out point) of your trim
 
-Drag the handles to the desired positions. A readout above the timeline shows the current **start time**, **end time**, and **clip duration** as you drag.
+Drag the handles to the desired positions. A readout below the timeline shows the current **start time**, **end time**, and **clip duration** as you drag.
 
-**Click anywhere on the timeline strip** to seek the video to that position — useful for previewing a specific frame before locking in your handles.
+**Click anywhere on the timeline** to snap the nearest handle to that position and seek the video there — useful for previewing a specific frame before locking in your cut.
+
+### Playhead
+
+A thin white line on the timeline marks the current video position. It updates as you click around the timeline, so you always know exactly where you are in the clip.
+
+### Fine-tuning with the keyboard
+
+Once the trim interface is open you can nudge handles with the arrow keys:
+
+| Key | Action |
+|-----|--------|
+| `←` / `→` | Move nearest handle by one frame (~1/30 s) |
+| `Shift ←` / `Shift →` | Move nearest handle by 1 second |
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `⇧⌘T` | Open / close the trim interface |
+| `↵ Enter` | Save the trimmed clip |
+| `Escape` | Cancel without saving |
+| `←` / `→` | Nudge nearest handle one frame |
+| `Shift ←` / `Shift →` | Nudge nearest handle one second |
 
 ## Saving
 
-Once your handles are in position, click **Save**.
+Once your handles are in position, click **Save** or press `↵ Enter`.
 
 A native macOS save dialog opens, letting you choose a filename and destination folder. The original video is never modified — the trimmed clip is always written to a new file.
 
@@ -45,8 +68,7 @@ A native macOS save dialog opens, letting you choose a filename and destination 
 
 To close the trim interface without saving:
 
-- Click **Cancel**, or
-- Press `⇧⌘T` again
+- Click **Cancel**, press `Escape`, or press `⇧⌘T` again
 
 The video continues playing from where it was; nothing is written to disk.
 

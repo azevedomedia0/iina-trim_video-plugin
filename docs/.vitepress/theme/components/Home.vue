@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 const { frontmatter } = useData()
 </script>
 
@@ -12,18 +12,18 @@ const { frontmatter } = useData()
       Trim the currently playing video and save it as a new file — without leaving the player.
     </p>
     <p class="actions">
-      <a class="get-started" href="/guide/usage.html">
+      <a class="get-started" :href="withBase('/guide/usage.html')">
         Documentation
         <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24">
           <path d="M13.025 1l-2.847 2.828 6.176 6.176h-16.354v3.992h16.354l-6.176 6.176 2.847 2.828 10.975-11z"/>
         </svg>
       </a>
-      <a class="install" href="/guide/index.html">Install</a>
+      <a class="install" :href="withBase('/guide/index.html')">Install</a>
     </p>
   </section>
 
   <section id="highlights">
-    <a class="highlight" v-for="feature in frontmatter.features" :key="feature.title" :href="feature.link">
+    <a class="highlight" v-for="feature in frontmatter.features" :key="feature.title" :href="withBase(feature.link)">
       <h2>{{ feature.title }}</h2>
       <p v-html="feature.details" />
     </a>

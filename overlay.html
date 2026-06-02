@@ -50,6 +50,21 @@
       height: 8px;
       pointer-events: none;
       background: rgba(10, 132, 255, 0.7);
+      border-radius: 2px;
+    }
+
+    /* Playhead — thin white line showing current seek position */
+    #playhead {
+      position: absolute;
+      top: 8px;
+      width: 2px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.75);
+      margin-left: -1px;
+      border-radius: 1px;
+      pointer-events: none;
+      z-index: 5;
+      display: none;
     }
 
     .handle {
@@ -66,6 +81,11 @@
       justify-content: center;
       box-shadow: 0 1px 6px rgba(10, 132, 255, 0.5);
       z-index: 10;
+      transition: background 0.1s;
+    }
+
+    .handle:hover, .handle.active {
+      background: #3a9fff;
     }
 
     .grip {
@@ -136,6 +156,7 @@
       font-weight: 600;
       cursor: pointer;
       font-family: -apple-system, sans-serif;
+      transition: opacity 0.15s;
     }
 
     #btn-save {
@@ -144,10 +165,15 @@
       box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4);
     }
 
+    #btn-save:hover:not(:disabled) {
+      background: #3a9fff;
+    }
+
     #btn-save:disabled {
       background: rgba(10, 132, 255, 0.3);
       box-shadow: none;
       cursor: not-allowed;
+      opacity: 0.6;
     }
 
     #btn-cancel {
@@ -156,6 +182,11 @@
       border: 1px solid rgba(255, 255, 255, 0.10);
       padding: 7px 12px;
     }
+
+    #btn-cancel:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.8);
+    }
   </style>
 </head>
 <body>
@@ -163,23 +194,24 @@
     <div id="timeline">
       <div id="track-bg"></div>
       <div id="track-fill"></div>
+      <div id="playhead"></div>
       <div id="hs" class="handle"><div class="grip"></div></div>
       <div id="he" class="handle"><div class="grip"></div></div>
     </div>
     <div id="info-row">
       <div class="time-block">
         <span class="lbl">Start</span>
-        <span class="tc" id="t-start">0:00.0</span>
+        <span class="tc" id="t-start">–:––</span>
       </div>
       <div id="dur-block">
-        Duration: <span id="dur-val">0:00.0</span>
+        Duration: <span id="dur-val">–:––</span>
       </div>
       <div class="time-block right">
         <span class="lbl">End</span>
-        <span class="tc" id="t-end">0:00.0</span>
+        <span class="tc" id="t-end">–:––</span>
       </div>
       <div id="divider"></div>
-      <button id="btn-save">Save</button>
+      <button id="btn-save" disabled>Save</button>
       <button id="btn-cancel">Cancel</button>
     </div>
   </div>
@@ -187,8 +219,9 @@
   <script>
   (function () {
     var dur = 0;
-    var sf = 0;
-    var ef = 1;
+    var sf = 0;        // start fraction [0, 1]
+    var ef = 1;        // end fraction [0, 1]
+    var curFrac = 0;   // playhead fraction
     var dragging = null;
     var MIN_SECS = 1;
 
@@ -199,46 +232,68 @@
       return m + ':' + rem;
     }
 
-    function trackBounds() {
-      var r = document.getElementById('track-bg').getBoundingClientRect();
-      return { left: r.left, width: r.width };
+    // Returns the track's bounding rect (viewport-relative)
+    function trackRect() {
+      return document.getElementById('track-bg').getBoundingClientRect();
+    }
+
+    // Returns the offset of the track's left edge within #timeline
+    function trackOffset() {
+      var b = trackRect();
+      var tl = document.getElementById('timeline').getBoundingClientRect();
+      return b.left - tl.left;
     }
 
     function clamp(v, lo, hi) {
       return Math.max(lo, Math.min(hi, v));
     }
 
+    // Convert viewport x to a 0–1 fraction along the track
     function fracAt(x) {
-      var b = trackBounds();
+      var b = trackRect();
       return clamp((x - b.left) / b.width, 0, 1);
     }
 
     function render() {
       if (dur <= 0) return;
-      var b = trackBounds();
-      var sl = b.left + sf * b.width;
-      var el = b.left + ef * b.width;
+      var b = trackRect();
+      var off = trackOffset();
 
-      document.getElementById('hs').style.left = sl + 'px';
-      document.getElementById('he').style.left = el + 'px';
-      document.getElementById('track-fill').style.left = sl + 'px';
-      document.getElementById('track-fill').style.width = (el - sl) + 'px';
+      var sl = off + sf * b.width;
+      var el = off + ef * b.width;
+      var pl = off + curFrac * b.width;
+
+      var hs = document.getElementById('hs');
+      var he = document.getElementById('he');
+      var fill = document.getElementById('track-fill');
+      var ph = document.getElementById('playhead');
+
+      hs.style.left = sl + 'px';
+      he.style.left = el + 'px';
+      fill.style.left = sl + 'px';
+      fill.style.width = (el - sl) + 'px';
+      ph.style.left = pl + 'px';
+      ph.style.display = 'block';
 
       document.getElementById('t-start').textContent = fmt(sf * dur);
-      document.getElementById('t-end').textContent = fmt(ef * dur);
-      document.getElementById('dur-val').textContent = fmt((ef - sf) * dur);
+      document.getElementById('t-end').textContent   = fmt(ef * dur);
+      document.getElementById('dur-val').textContent  = fmt((ef - sf) * dur);
 
       document.getElementById('btn-save').disabled = (ef - sf) * dur < MIN_SECS;
     }
 
+    // ── Handle drag ──────────────────────────────────────────────────────────
+
     document.getElementById('hs').addEventListener('mousedown', function (e) {
       dragging = 'start';
+      this.classList.add('active');
       e.preventDefault();
       e.stopPropagation();
     });
 
     document.getElementById('he').addEventListener('mousedown', function (e) {
       dragging = 'end';
+      this.classList.add('active');
       e.preventDefault();
       e.stopPropagation();
     });
@@ -256,17 +311,45 @@
     });
 
     document.addEventListener('mouseup', function () {
-      dragging = null;
+      if (dragging) {
+        document.getElementById('hs').classList.remove('active');
+        document.getElementById('he').classList.remove('active');
+        dragging = null;
+      }
     });
 
-    document.getElementById('timeline').addEventListener('click', function (e) {
+    // ── Timeline click: snap nearest handle and seek ─────────────────────────
+
+    document.getElementById('timeline').addEventListener('mousedown', function (e) {
       var t = e.target;
-      if (t.classList.contains('handle') || t.classList.contains('grip')) return;
-      var pos = fracAt(e.clientX) * dur;
-      iina.postMessage('seek', { pos: pos });
+      if (t.id === 'hs' || t.id === 'he' || t.classList.contains('grip')) return;
+      if (dur <= 0) return;
+
+      var f = fracAt(e.clientX);
+      var minFrac = MIN_SECS / dur;
+      var distS = Math.abs(f - sf);
+      var distE = Math.abs(f - ef);
+
+      if (distS <= distE) {
+        sf = clamp(f, 0, ef - minFrac);
+        dragging = 'start';
+        document.getElementById('hs').classList.add('active');
+      } else {
+        ef = clamp(f, sf + minFrac, 1);
+        dragging = 'end';
+        document.getElementById('he').classList.add('active');
+      }
+
+      curFrac = f;
+      render();
+      iina.postMessage('seek', { pos: f * dur });
+      e.preventDefault();
     });
+
+    // ── Buttons ──────────────────────────────────────────────────────────────
 
     document.getElementById('btn-save').addEventListener('click', function () {
+      if (this.disabled) return;
       iina.postMessage('save', { start: sf * dur, end: ef * dur });
     });
 
@@ -274,14 +357,49 @@
       iina.postMessage('cancel', {});
     });
 
+    // ── Keyboard shortcuts ───────────────────────────────────────────────────
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        iina.postMessage('cancel', {});
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === 'Return') &&
+          !document.getElementById('btn-save').disabled) {
+        iina.postMessage('save', { start: sf * dur, end: ef * dur });
+        return;
+      }
+      // Arrow keys: nudge active handle by 1 frame (~1/30s)
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (dur <= 0) return;
+        var delta = (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1/30) / dur;
+        var minFrac = MIN_SECS / dur;
+        // Nudge whichever handle is closer to the playhead
+        var distS = Math.abs(curFrac - sf);
+        var distE = Math.abs(curFrac - ef);
+        if (distS <= distE) {
+          sf = clamp(sf + delta, 0, ef - minFrac);
+        } else {
+          ef = clamp(ef + delta, sf + minFrac, 1);
+        }
+        render();
+      }
+    });
+
+    // ── Resize ───────────────────────────────────────────────────────────────
+
     window.addEventListener('resize', render);
 
+    // ── Messages from plugin ─────────────────────────────────────────────────
+
     iina.onMessage('init', function (data) {
-      dur = data.duration;
+      dur = data.duration || 0;
       sf = 0;
       ef = 1;
+      curFrac = dur > 0 ? clamp((data.currentPos || 0) / dur, 0, 1) : 0;
       render();
     });
+
   }());
   </script>
 </body>

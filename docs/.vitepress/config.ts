@@ -2,9 +2,18 @@ import baseConfig from '@mussi/vitepress-theme/config'
 import { defineConfigWithTheme } from 'vitepress'
 import type { Config } from '@mussi/vitepress-theme'
 
+const base = async () => {
+  const config = await (baseConfig as () => Promise<any>)()
+  config.head = (config.head || []).filter(
+    ([tag, attrs]: [string, Record<string, string>]) =>
+      !(tag === 'link' && attrs?.rel === 'icon')
+  )
+  return config
+}
+
 export default defineConfigWithTheme<Config>({
-  extends: baseConfig,
-  base: '/iina-trim_video-plugin/',
+  extends: base,
+  base: process.env.NODE_ENV === 'production' ? '/iina-trim_video-plugin/' : '/',
   title: 'IINA Trim Video Plugin',
   description: 'Trim the currently playing video in IINA and save it as a new file — without leaving the player.',
   lang: 'en-US',
@@ -39,7 +48,7 @@ export default defineConfigWithTheme<Config>({
         text: 'MIT License',
         link: 'https://opensource.org/licenses/MIT',
       },
-      copyright: 'Copyright © 2024 Steven Azevedo',
+      copyright: 'Copyright © 2026 Azevedo Media',
     },
   },
 
