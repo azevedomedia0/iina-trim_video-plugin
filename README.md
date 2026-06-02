@@ -1,3 +1,5 @@
+<img src="trim_video_logo.png" alt="IINA Trim Video Plugin" width="500"/>
+
 # IINA Trim Video Plugin
 
 Trim the currently playing video in [IINA](https://iina.io) and save it as a new file — without leaving the player.
