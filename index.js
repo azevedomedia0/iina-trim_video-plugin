@@ -1,21 +1,47 @@
-const { console: log, core, event, mpv, overlay, utils, menu } = iina;
+const { console: log, core, event, mpv, overlay, utils, menu, input } = iina;
 
 let trimOpen = false;
 let wasPlaying = false;
+let overlayReady = false;
+let pendingInit = null;
+let setupDone = false;
 
-event.on('iina.window-loaded', () => {
+// ── Bootstrap ──────────────────────────────────────────────────────────────
+// Guard against double-setup and against iina.window-loaded never firing
+// (e.g. when the plugin is installed while a window is already open).
+
+function doSetup() {
+  if (setupDone) return;
+  setupDone = true;
   setupOverlay();
   setupMenu();
   setupKeyBindings();
-});
+}
+
+event.on('iina.window-loaded', doSetup);
+try { if (core.window.loaded) doSetup(); } catch (_) {}
+
+// ── Menu ───────────────────────────────────────────────────────────────────
 
 function setupMenu() {
   const item = menu.item('Trim Video…', toggleTrim, { keyBinding: 'Shift+Meta+t' });
   menu.addItem(item);
 }
 
+// ── Overlay ────────────────────────────────────────────────────────────────
+
 function setupOverlay() {
   overlay.loadFile('overlay.html');
+
+  // Overlay signals when its JS is ready to receive messages.
+  // Any init data queued before this point is flushed now.
+  overlay.onMessage('ready', () => {
+    overlayReady = true;
+    if (pendingInit) {
+      overlay.postMessage('init', pendingInit);
+      pendingInit = null;
+    }
+  });
 
   overlay.onMessage('save', async ({ start, end }) => {
     await handleSave(start, end);
@@ -30,14 +56,18 @@ function setupOverlay() {
   });
 }
 
+// ── Key bindings ───────────────────────────────────────────────────────────
+
 function setupKeyBindings() {
-  iina.input.onKeyDown('ESC', () => {
+  input.onKeyDown('ESC', () => {
     if (trimOpen) { closeTrim(); return true; }
   });
-  iina.input.onKeyDown('ENTER', () => {
+  input.onKeyDown('ENTER', () => {
     if (trimOpen) { overlay.postMessage('triggerSave', {}); return true; }
   });
 }
+
+// ── Toggle ─────────────────────────────────────────────────────────────────
 
 function toggleTrim() {
   if (trimOpen) { closeTrim(); return; }
@@ -55,7 +85,14 @@ function toggleTrim() {
   trimOpen = true;
   overlay.show();
   overlay.setClickable(true);
-  overlay.postMessage('init', { duration, currentPos });
+
+  const initData = { duration, currentPos };
+  if (overlayReady) {
+    overlay.postMessage('init', initData);
+  } else {
+    // Overlay webview hasn't finished loading yet; queue until ready.
+    pendingInit = initData;
+  }
 }
 
 function closeTrim() {
@@ -67,12 +104,14 @@ function closeTrim() {
   }
 }
 
+// ── Save ───────────────────────────────────────────────────────────────────
+
 async function handleSave(startSec, endSec) {
   const inputPath = mpv.getString('path');
   if (!inputPath) { core.osd('No file loaded'); return; }
 
   if (!utils.fileInPath('ffmpeg')) {
-    core.osd('ffmpeg not found — install via: brew install ffmpeg');
+    core.osd('ffmpeg not found — run: brew install ffmpeg');
     return;
   }
 

@@ -399,6 +399,9 @@
 
     // ── Messages from plugin ─────────────────────────────────────────────────
 
+    // Signal plugin that overlay JS is fully set up and ready to receive init.
+    iina.postMessage('ready', {});
+
     iina.onMessage('triggerSave', function () {
       if (!document.getElementById('btn-save').disabled) {
         iina.postMessage('save', { start: sf * dur, end: ef * dur });
