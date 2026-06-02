@@ -90,17 +90,17 @@ function setupKeyBindings() {
 
 function startTimeObserver() {
   stopTimeObserver();
-  timeObserver = setInterval(() => {
+  timeObserver = event.on('mpv.time-pos.changed', () => {
     if (!trimOpen) return;
     let pos = 0;
     try { pos = mpv.getNumber('time-pos') || 0; } catch (_) {}
     overlay.postMessage('time', { pos });
-  }, 100);
+  });
 }
 
 function stopTimeObserver() {
   if (timeObserver) {
-    clearInterval(timeObserver);
+    try { event.off(timeObserver); } catch (_) {}
     timeObserver = null;
   }
 }

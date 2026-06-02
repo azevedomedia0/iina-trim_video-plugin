@@ -85,6 +85,7 @@
       pointer-events: none;
       z-index: 5;
       display: none;
+      transition: left 0.05s linear;
     }
 
     .handle {
@@ -314,6 +315,16 @@
       }
     }
 
+    function renderPlayhead() {
+      if (dur <= 0) return;
+      var b = trackRect();
+      var off = trackOffset();
+      var pl = off + curFrac * b.width;
+      var ph = document.getElementById('playhead');
+      ph.style.left = pl + 'px';
+      ph.style.display = 'block';
+    }
+
     function render() {
       if (dur <= 0) return;
       var b = trackRect();
@@ -321,19 +332,17 @@
 
       var sl = off + sf * b.width;
       var el = off + ef * b.width;
-      var pl = off + curFrac * b.width;
 
       var hs = document.getElementById('hs');
       var he = document.getElementById('he');
       var fill = document.getElementById('track-fill');
-      var ph = document.getElementById('playhead');
 
       hs.style.left = sl + 'px';
       he.style.left = el + 'px';
       fill.style.left = sl + 'px';
       fill.style.width = (el - sl) + 'px';
-      ph.style.left = pl + 'px';
-      ph.style.display = 'block';
+
+      renderPlayhead();
 
       document.getElementById('t-start').textContent = fmt(sf * dur);
       document.getElementById('t-end').textContent   = fmt(ef * dur);
@@ -488,7 +497,7 @@
     iina.onMessage('time', function (data) {
       if (dur <= 0) return;
       curFrac = clamp((data.pos || 0) / dur, 0, 1);
-      render();
+      renderPlayhead();
     });
 
     iina.onMessage('setStart', function (data) {
