@@ -184,8 +184,9 @@
     }
 
     #btn-cancel:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: rgba(255, 255, 255, 0.8);
+      background: rgba(220, 50, 50, 0.18);
+      color: #ff6b6b;
+      border-color: rgba(220, 50, 50, 0.4);
     }
   </style>
 </head>
@@ -282,20 +283,33 @@
       document.getElementById('btn-save').disabled = (ef - sf) * dur < MIN_SECS;
     }
 
+    // ── Drag capture helpers ─────────────────────────────────────────────────
+    // While dragging, expand data-clickable to the full page so IINA keeps
+    // sending mousemove/mouseup even when the cursor leaves the trim panel.
+
+    function startDrag(which, e) {
+      dragging = which;
+      document.getElementById(which === 'start' ? 'hs' : 'he').classList.add('active');
+      document.documentElement.setAttribute('data-clickable', '');
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function endDrag() {
+      document.getElementById('hs').classList.remove('active');
+      document.getElementById('he').classList.remove('active');
+      document.documentElement.removeAttribute('data-clickable');
+      dragging = null;
+    }
+
     // ── Handle drag ──────────────────────────────────────────────────────────
 
     document.getElementById('hs').addEventListener('mousedown', function (e) {
-      dragging = 'start';
-      this.classList.add('active');
-      e.preventDefault();
-      e.stopPropagation();
+      startDrag('start', e);
     });
 
     document.getElementById('he').addEventListener('mousedown', function (e) {
-      dragging = 'end';
-      this.classList.add('active');
-      e.preventDefault();
-      e.stopPropagation();
+      startDrag('end', e);
     });
 
     document.addEventListener('mousemove', function (e) {
@@ -311,11 +325,7 @@
     });
 
     document.addEventListener('mouseup', function () {
-      if (dragging) {
-        document.getElementById('hs').classList.remove('active');
-        document.getElementById('he').classList.remove('active');
-        dragging = null;
-      }
+      if (dragging) endDrag();
     });
 
     // ── Timeline click: snap nearest handle and seek ─────────────────────────
@@ -332,18 +342,15 @@
 
       if (distS <= distE) {
         sf = clamp(f, 0, ef - minFrac);
-        dragging = 'start';
-        document.getElementById('hs').classList.add('active');
+        startDrag('start', e);
       } else {
         ef = clamp(f, sf + minFrac, 1);
-        dragging = 'end';
-        document.getElementById('he').classList.add('active');
+        startDrag('end', e);
       }
 
       curFrac = f;
       render();
       iina.postMessage('seek', { pos: f * dur });
-      e.preventDefault();
     });
 
     // ── Buttons ──────────────────────────────────────────────────────────────
