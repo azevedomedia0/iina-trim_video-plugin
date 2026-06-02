@@ -17,20 +17,20 @@
 
     #trim-panel {
       position: fixed;
-      bottom: 0;
+      top: 0;
       left: 0;
       right: 0;
       background: rgba(18, 18, 18, 0.97);
       -webkit-backdrop-filter: blur(14px);
       backdrop-filter: blur(14px);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 14px 18px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 14px 18px 16px;
     }
 
     #timeline {
       position: relative;
       height: 36px;
-      margin-bottom: 12px;
+      margin-top: 10px;
       cursor: crosshair;
     }
 
@@ -192,13 +192,6 @@
 </head>
 <body>
   <div id="trim-panel" data-clickable>
-    <div id="timeline" data-clickable>
-      <div id="track-bg"></div>
-      <div id="track-fill"></div>
-      <div id="playhead"></div>
-      <div id="hs" class="handle" data-clickable><div class="grip"></div></div>
-      <div id="he" class="handle" data-clickable><div class="grip"></div></div>
-    </div>
     <div id="info-row">
       <div class="time-block">
         <span class="lbl">Start</span>
@@ -208,12 +201,19 @@
         Duration: <span id="dur-val">–:––</span>
       </div>
       <div class="time-block right">
-        <span class="lbl">End</span>
+        <span class="lbl">Stop</span>
         <span class="tc" id="t-end">–:––</span>
       </div>
       <div id="divider"></div>
       <button id="btn-save" data-clickable disabled>Save</button>
       <button id="btn-cancel" data-clickable>Cancel</button>
+    </div>
+    <div id="timeline" data-clickable>
+      <div id="track-bg"></div>
+      <div id="track-fill"></div>
+      <div id="playhead"></div>
+      <div id="hs" class="handle" data-clickable><div class="grip"></div></div>
+      <div id="he" class="handle" data-clickable><div class="grip"></div></div>
     </div>
   </div>
 
