@@ -1,10 +1,10 @@
 {
   "name": "Trim Video",
   "identifier": "com.azevedomedia.iina-trim",
-  "version": "0.2.0",
-  "ghVersion": 1,
+  "version": "0.3.0",
+  "ghVersion": 2,
   "ghRepo": "azevedomedia0/iina-trim_video-plugin",
-  "description": "Trim the currently playing video and save it as a new file. Drag handles on an overlay timeline to set in/out points, then export via ffmpeg. Requires ffmpeg (brew install ffmpeg).",
+  "description": "Trim the currently playing video and save it as a new file. Mark start and end points from the overlay panel, then export via ffmpeg (no re-encoding). Requires ffmpeg (brew install ffmpeg).",
   "author": {
     "name": "Steven Azevedo",
     "url": "https://github.com/azevedomedia0"

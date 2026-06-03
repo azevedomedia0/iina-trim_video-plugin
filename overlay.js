@@ -135,34 +135,41 @@
     }
   });
 
-  iina.onMessage('triggerSave', saveSelection);
+  // All IINA-bridge usage is guarded: if the `iina` global isn't present, the
+  // button DOM listeners above still work and the diagnostic marker still shows.
+  try {
+    iina.onMessage('triggerSave', saveSelection);
 
-  iina.onMessage('init', function (data) {
-    dur = data.duration || 0;
-    curSec = clamp(data.currentPos || 0, 0, dur);
-    startSec = null;
-    endSec = null;
-    render();
-    publishSelection();
-  });
+    iina.onMessage('init', function (data) {
+      dur = data.duration || 0;
+      curSec = clamp(data.currentPos || 0, 0, dur);
+      startSec = null;
+      endSec = null;
+      render();
+      publishSelection();
+    });
 
-  iina.onMessage('time', function (data) {
-    if (dur <= 0) return;
-    curSec = clamp(data.pos || 0, 0, dur);
-    render();
-  });
+    iina.onMessage('time', function (data) {
+      if (dur <= 0) return;
+      curSec = clamp(data.pos || 0, 0, dur);
+      render();
+    });
 
-  iina.onMessage('setStart', function (data) {
-    if (dur <= 0) return;
-    markStart((data.frac || 0) * dur);
-  });
+    iina.onMessage('setStart', function (data) {
+      if (dur <= 0) return;
+      markStart((data.frac || 0) * dur);
+    });
 
-  iina.onMessage('setEnd', function (data) {
-    if (dur <= 0) return;
-    markEnd((data.frac || 0) * dur);
-  });
+    iina.onMessage('setEnd', function (data) {
+      if (dur <= 0) return;
+      markEnd((data.frac || 0) * dur);
+    });
 
-  // Announce readiness LAST, after all handlers are registered, so the host's
-  // init payload is never missed.
-  iina.postMessage('ready', {});
+    // Announce readiness LAST, after all handlers are registered, so the host's
+    // init payload is never missed.
+    iina.postMessage('ready', {});
+  } catch (_) {
+    // If the IINA bridge is unavailable, the button DOM listeners above still
+    // function; messaging-dependent features simply no-op.
+  }
 }());

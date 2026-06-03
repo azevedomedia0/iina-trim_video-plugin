@@ -34,9 +34,6 @@ function setupOverlay() {
 
   overlay.onMessage('ready', () => {
     overlayReady = true;
-    // One-time confirmation that the overlay's external script executed.
-    // If this OSD never appears, the WebView is not running overlay.js at all.
-    core.osd('Trim engine ready');
     if (pendingInit) {
       overlay.postMessage('init', pendingInit);
       pendingInit = null;
