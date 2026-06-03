@@ -161,6 +161,25 @@ function closeTrim() {
   clearTrimLoop();
 }
 
+// ── ffmpeg resolution ────────────────────────────────────────────────────────
+// GUI-launched apps (IINA) do not inherit the shell PATH, so a Homebrew ffmpeg
+// at /opt/homebrew/bin is usually invisible to `fileInPath('ffmpeg')`. Fall back
+// to well-known absolute locations and pass the resolved path to `exec`.
+
+function resolveFfmpeg() {
+  try { if (utils.fileInPath('ffmpeg')) return 'ffmpeg'; } catch (_) {}
+  const candidates = [
+    '/opt/homebrew/bin/ffmpeg',
+    '/usr/local/bin/ffmpeg',
+    '/opt/local/bin/ffmpeg',
+    '/usr/bin/ffmpeg'
+  ];
+  for (const p of candidates) {
+    try { if (utils.fileInPath(p)) return p; } catch (_) {}
+  }
+  return null;
+}
+
 // ── Save ───────────────────────────────────────────────────────────────────
 
 async function handleSave(startSec, endSec) {
@@ -172,7 +191,8 @@ async function handleSave(startSec, endSec) {
   const inputPath = mpv.getString('path');
   if (!inputPath) { core.osd('No file loaded'); return; }
 
-  if (!utils.fileInPath('ffmpeg')) {
+  const ffmpegPath = resolveFfmpeg();
+  if (!ffmpegPath) {
     core.osd('ffmpeg not found — run: brew install ffmpeg');
     return;
   }
@@ -200,7 +220,7 @@ async function handleSave(startSec, endSec) {
   core.osd('Trimming…');
 
   try {
-    const { status } = await utils.exec('ffmpeg', [
+    const { status, stderr } = await utils.exec(ffmpegPath, [
       '-ss', String(startSec),
       '-i', inputPath,
       '-t', String(endSec - startSec),
@@ -213,6 +233,7 @@ async function handleSave(startSec, endSec) {
       closeTrim();
       core.osd('Saved: ' + savePath.split('/').pop());
     } else {
+      log.log('ffmpeg failed: ' + (stderr || '').slice(-500));
       core.osd('Trim failed (exit ' + status + ')');
     }
   } catch (e) {
