@@ -1,10 +1,10 @@
 {
   "name": "Trim Video",
   "identifier": "com.azevedomedia.iina-trim",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "ghVersion": 5,
   "ghRepo": "azevedomedia0/iina-trim_video-plugin",
-  "description": "Trim the currently playing video and save it as a new file. Mark start and end points in the sidebar panel, then export via ffmpeg (no re-encoding). Requires ffmpeg (brew install ffmpeg).",
+  "description": "Trim the currently playing video and save it as a new file, or add a watermark image overlay. Mark start and end points in the sidebar panel, then export via ffmpeg. Watermark mode lets you drag and resize an image over the video before burning it in. Requires ffmpeg (brew install ffmpeg).",
   "author": {
     "name": "Steven Azevedo",
     "url": "https://github.com/azevedomedia0"
@@ -14,6 +14,7 @@
   "permissions": [
     "show-osd",
     "show-alert",
-    "file-system"
+    "file-system",
+    "video-overlay"
   ]
 }

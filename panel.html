@@ -69,6 +69,7 @@
 
     #marks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #wm-actions { display: none; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     button {
       border: none;
@@ -94,13 +95,21 @@
     }
     #btn-cancel:hover { background: rgba(255,59,48,0.18); color: #ff6b6b; }
 
+    #btn-confirm-wm { background: #34C759; color: #fff; }
+    #btn-cancel-wm  {
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.7);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    #btn-cancel-wm:hover { background: rgba(255,59,48,0.18); color: #ff6b6b; }
+
     /* Narrow widths (e.g. the IINA sidebar): stack readouts and buttons. */
     @media (max-width: 300px) {
       #wrap { padding: 12px; gap: 10px; }
       #readouts { grid-template-columns: 1fr; gap: 6px; }
       .ro { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 7px 10px; }
       .ro .lbl { margin-bottom: 0; }
-      #marks, #actions { grid-template-columns: 1fr; }
+      #marks, #actions, #wm-actions { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -124,6 +133,12 @@
         <button id="btn-save" disabled>Save…</button>
         <button id="btn-cancel">Cancel</button>
       </div>
+
+      <div id="wm-actions">
+        <button id="btn-confirm-wm">Confirm</button>
+        <button id="btn-cancel-wm">Cancel</button>
+      </div>
+
     </div>
   </div>
 
@@ -133,7 +148,14 @@
     if (!window.__trimPanelLoaded) {
       (function () {
         function send(name) { try { iina.postMessage(name, {}); } catch (_) {} }
-        var map = { 'btn-start': 'setStart', 'btn-end': 'setEnd', 'btn-save': 'save', 'btn-cancel': 'cancel' };
+        var map = {
+          'btn-start': 'setStart',
+          'btn-end': 'setEnd',
+          'btn-save': 'save',
+          'btn-cancel': 'cancel',
+          'btn-confirm-wm': 'confirmWatermark',
+          'btn-cancel-wm': 'cancelWatermark'
+        };
         Object.keys(map).forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.addEventListener('click', function () { if (!el.disabled) send(map[id]); });
@@ -147,6 +169,10 @@
         }
         try {
           iina.onMessage('state', function (d) {
+            var wmMode = d.watermarkMode;
+            document.getElementById('marks').style.display = wmMode ? 'none' : 'grid';
+            document.getElementById('actions').style.display = wmMode ? 'none' : 'grid';
+            document.getElementById('wm-actions').style.display = wmMode ? 'grid' : 'none';
             document.getElementById('v-current').textContent = fmt(d.current);
             document.getElementById('v-start').textContent = d.start == null ? 'Not set' : fmt(d.start);
             document.getElementById('v-end').textContent = d.end == null ? 'Not set' : fmt(d.end);

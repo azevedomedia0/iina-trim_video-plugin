@@ -1,4 +1,4 @@
-// Trim panel UI — runs inside the standalone window webview.
+// Trim panel UI — runs inside the sidebar webview.
 // The host (index.js) owns all real state; this script only renders state and
 // posts button intents. Buttons therefore need nothing but a click → postMessage.
 (function () {
@@ -21,7 +21,9 @@
     'btn-start': 'setStart',
     'btn-end': 'setEnd',
     'btn-save': 'save',
-    'btn-cancel': 'cancel'
+    'btn-cancel': 'cancel',
+    'btn-confirm-wm': 'confirmWatermark',
+    'btn-cancel-wm': 'cancelWatermark'
   };
 
   Object.keys(intents).forEach(function (id) {
@@ -34,6 +36,10 @@
   });
 
   function render(d) {
+    var wmMode = d.watermarkMode;
+    document.getElementById('marks').style.display = wmMode ? 'none' : 'grid';
+    document.getElementById('actions').style.display = wmMode ? 'none' : 'grid';
+    document.getElementById('wm-actions').style.display = wmMode ? 'grid' : 'none';
     document.getElementById('v-current').textContent = fmt(d.current);
     document.getElementById('v-start').textContent = d.start == null ? 'Not set' : fmt(d.start);
     document.getElementById('v-end').textContent = d.end == null ? 'Not set' : fmt(d.end);
