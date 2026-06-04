@@ -72,9 +72,9 @@
 
     button {
       border: none;
-      border-radius: 8px;
-      padding: 11px 10px;
-      font-size: 13px;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       font-family: -apple-system, sans-serif;
@@ -86,13 +86,22 @@
 
     #btn-start { background: #FFD60A; color: #1a1400; }
     #btn-end   { background: #0A84FF; color: #fff; }
-    #btn-save  { background: #34C759; color: #04210d; }
+    #btn-save  { background: #AF52DE; color: #fff; }
     #btn-cancel{
       background: rgba(255,255,255,0.08);
       color: rgba(255,255,255,0.7);
       border: 1px solid rgba(255,255,255,0.12);
     }
     #btn-cancel:hover { background: rgba(255,59,48,0.18); color: #ff6b6b; }
+
+    /* Narrow widths (e.g. the IINA sidebar): stack readouts and buttons. */
+    @media (max-width: 300px) {
+      #wrap { padding: 12px; gap: 10px; }
+      #readouts { grid-template-columns: 1fr; gap: 6px; }
+      .ro { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 7px 10px; }
+      .ro .lbl { margin-bottom: 0; }
+      #marks, #actions { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>

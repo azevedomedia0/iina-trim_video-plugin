@@ -1,11 +1,12 @@
-const { console: log, core, event, mpv, utils, menu, standaloneWindow } = iina;
+const { console: log, core, event, mpv, utils, menu, standaloneWindow, sidebar } = iina;
 
-// ── State (owned entirely by the host) ───────────────────────────────────────
-let trimOpen = false;
-let panelReady = false;
+// ── State (owned entirely by the host, shared by both surfaces) ──────────────
 let startSec = null;
 let endSec = null;
 let durationSec = 0;
+let winReady = false;   // standalone window panel.html loaded
+let sbReady = false;    // sidebar panel.html loaded
+let winOpen = false;
 let stateTimer = null;
 let setupDone = false;
 
@@ -14,17 +15,29 @@ function doSetup() {
   if (setupDone) return;
   setupDone = true;
   setupWindow();
+  setupSidebar();
   setupMenu();
+  refreshDuration();
+  startStateTimer();
 }
 event.on('iina.window-loaded', doSetup);
 try { if (core.window.loaded) doSetup(); } catch (_) {}
 
+// Reset marks whenever a new file loads.
+event.on('iina.file-loaded', () => {
+  startSec = null;
+  endSec = null;
+  refreshDuration();
+  pushState();
+});
+
 // ── Menu ─────────────────────────────────────────────────────────────────────
 function setupMenu() {
-  menu.addItem(menu.item('Trim Video…', toggleTrim, { keyBinding: 'Shift+Meta+t' }));
+  menu.addItem(menu.item('Trim Video…', toggleWindow, { keyBinding: 'Shift+Meta+t' }));
+  menu.addItem(menu.item('Trim Video in Sidebar', showSidebar));
 }
 
-// ── Standalone window (the trim panel) ───────────────────────────────────────
+// ── Surfaces ─────────────────────────────────────────────────────────────────
 function setupWindow() {
   standaloneWindow.loadFile('panel.html');
   standaloneWindow.setProperty({
@@ -33,40 +46,73 @@ function setupWindow() {
     hudWindow: true,
     fullSizeContentView: true
   });
-  standaloneWindow.setFrame(380, 210);
+  standaloneWindow.setFrame(380, 225);
+  wireSurface(standaloneWindow, () => { winReady = true; });
+}
 
-  standaloneWindow.onMessage('ready', () => {
-    panelReady = true;
-    pushState();
-  });
+function setupSidebar() {
+  sidebar.loadFile('panel.html');
+  wireSurface(sidebar, () => { sbReady = true; });
+}
 
-  standaloneWindow.onMessage('setStart', () => {
-    if (!trimOpen) return;
-    startSec = clampToDuration(currentPos());
-    // Keep ordering sane: start cannot pass end.
-    if (endSec != null && startSec >= endSec) startSec = Math.max(0, endSec - 0.1);
-    pushState();
-  });
+// Register the identical set of message handlers on a surface. Both the window
+// and the sidebar speak the same protocol, so either can drive the trim.
+function wireSurface(surface, markReady) {
+  surface.onMessage('ready', () => { markReady(); pushState(); });
+  surface.onMessage('setStart', onSetStart);
+  surface.onMessage('setEnd', onSetEnd);
+  surface.onMessage('save', () => { handleSave(); });
+  surface.onMessage('cancel', onCancel);
+}
 
-  standaloneWindow.onMessage('setEnd', () => {
-    if (!trimOpen) return;
-    endSec = clampToDuration(currentPos());
-    if (startSec != null && endSec <= startSec) endSec = Math.min(durationSec, startSec + 0.1);
-    pushState();
-  });
+// ── Intent handlers (surface-agnostic) ───────────────────────────────────────
+function onSetStart() {
+  refreshDuration();
+  if (durationSec <= 0) { core.osd('No video loaded'); return; }
+  startSec = clampToDuration(currentPos());
+  if (endSec != null && startSec >= endSec) startSec = Math.max(0, endSec - 0.1);
+  pushState();
+}
 
-  standaloneWindow.onMessage('save', () => {
-    handleSave();
-  });
+function onSetEnd() {
+  refreshDuration();
+  if (durationSec <= 0) { core.osd('No video loaded'); return; }
+  endSec = clampToDuration(currentPos());
+  if (startSec != null && endSec <= startSec) endSec = Math.min(durationSec, startSec + 0.1);
+  pushState();
+}
 
-  standaloneWindow.onMessage('cancel', () => {
-    closeTrim();
-  });
+function onCancel() {
+  startSec = null;
+  endSec = null;
+  pushState();
+  winOpen = false;
+  try { standaloneWindow.close(); } catch (_) {}
+}
+
+// ── Open helpers ─────────────────────────────────────────────────────────────
+function toggleWindow() {
+  if (winOpen) { winOpen = false; try { standaloneWindow.close(); } catch (_) {} return; }
+  refreshDuration();
+  if (durationSec <= 0) { core.osd('No video loaded'); return; }
+  winOpen = true;
+  standaloneWindow.open();
+  pushState();
+}
+
+function showSidebar() {
+  refreshDuration();
+  try { sidebar.show(); } catch (_) {}
+  pushState();
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function currentPos() {
   try { return mpv.getNumber('time-pos') || 0; } catch (_) { return 0; }
+}
+
+function refreshDuration() {
+  try { durationSec = mpv.getNumber('duration') || 0; } catch (_) { durationSec = 0; }
 }
 
 function clampToDuration(v) {
@@ -75,45 +121,18 @@ function clampToDuration(v) {
 }
 
 function pushState() {
-  if (!panelReady) return;
-  standaloneWindow.postMessage('state', {
-    current: currentPos(),
-    start: startSec,
-    end: endSec,
-    duration: durationSec
-  });
+  const s = { current: currentPos(), start: startSec, end: endSec, duration: durationSec };
+  if (winReady) { try { standaloneWindow.postMessage('state', s); } catch (_) {} }
+  if (sbReady) { try { sidebar.postMessage('state', s); } catch (_) {} }
 }
 
 function startStateTimer() {
   stopStateTimer();
-  // Live-update the playhead readout while the panel is open.
   stateTimer = setInterval(pushState, 200);
 }
 
 function stopStateTimer() {
   if (stateTimer) { clearInterval(stateTimer); stateTimer = null; }
-}
-
-// ── Open / close ─────────────────────────────────────────────────────────────
-function toggleTrim() {
-  if (trimOpen) { closeTrim(); return; }
-
-  durationSec = 0;
-  try { durationSec = mpv.getNumber('duration') || 0; } catch (_) {}
-  if (durationSec <= 0) { core.osd('No video loaded'); return; }
-
-  startSec = null;
-  endSec = null;
-  trimOpen = true;
-  standaloneWindow.open();
-  startStateTimer();
-  pushState();
-}
-
-function closeTrim() {
-  trimOpen = false;
-  stopStateTimer();
-  try { standaloneWindow.close(); } catch (_) {}
 }
 
 // ── ffmpeg resolution ────────────────────────────────────────────────────────
@@ -156,18 +175,30 @@ async function handleSave() {
   const ext = dot >= 0 ? filename.slice(dot + 1) : 'mp4';
   const defaultName = base + '_trimmed.' + ext;
 
-  let savePath;
+  // Use IINA's NATIVE dialogs (presented by IINA itself) rather than shelling out
+  // to osascript — an exec'd osascript cannot present a GUI from IINA's process.
+
+  // 1) Choose the destination folder (native NSOpenPanel).
+  let dir;
   try {
-    const { status, stdout } = await utils.exec('osascript', [
-      '-e',
-      `POSIX path of (choose file name with prompt "Save trimmed video as:" default name "${defaultName}")`
-    ]);
-    if (status !== 0) return; // user cancelled the dialog
-    savePath = stdout.trim();
-  } catch (_) {
+    dir = utils.chooseFile('Choose where to save the trimmed video', { chooseDir: true });
+  } catch (e) {
+    core.osd('Could not open the folder chooser');
     return;
   }
-  if (!savePath) return;
+  if (!dir) return; // user cancelled
+
+  // 2) Ask for the file name (native prompt). Blank/cancel keeps the default.
+  let name = defaultName;
+  try {
+    const entered = utils.prompt('Save as (file name):');
+    if (entered && entered.trim()) {
+      name = entered.trim();
+      if (name.indexOf('.') === -1) name += '.' + ext; // ensure an extension
+    }
+  } catch (_) {}
+
+  const savePath = dir.replace(/\/+$/, '') + '/' + name;
 
   core.osd('Trimming…');
 
@@ -182,8 +213,8 @@ async function handleSave() {
     ]);
 
     if (status === 0) {
-      closeTrim();
       core.osd('Saved: ' + savePath.split('/').pop());
+      onCancel(); // reset marks + close the popup window (sidebar stays)
     } else {
       log.log('ffmpeg failed: ' + (stderr || '').slice(-500));
       core.osd('Trim failed (exit ' + status + ')');
