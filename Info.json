@@ -1,10 +1,10 @@
 {
   "name": "Trim Video",
   "identifier": "com.azevedomedia.iina-trim",
-  "version": "0.5.0",
-  "ghVersion": 4,
+  "version": "0.6.0",
+  "ghVersion": 5,
   "ghRepo": "azevedomedia0/iina-trim_video-plugin",
-  "description": "Trim the currently playing video and save it as a new file. Mark start and end points in the trim panel (standalone window or sidebar), then export via ffmpeg (no re-encoding). Requires ffmpeg (brew install ffmpeg).",
+  "description": "Trim the currently playing video and save it as a new file. Mark start and end points in the sidebar panel, then export via ffmpeg (no re-encoding). Requires ffmpeg (brew install ffmpeg).",
   "author": {
     "name": "Steven Azevedo",
     "url": "https://github.com/azevedomedia0"
