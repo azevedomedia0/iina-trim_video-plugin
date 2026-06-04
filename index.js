@@ -1,171 +1,125 @@
-const { console: log, core, event, mpv, overlay, utils, menu, input } = iina;
+const { console: log, core, event, mpv, utils, menu, standaloneWindow } = iina;
 
+// ── State (owned entirely by the host) ───────────────────────────────────────
 let trimOpen = false;
-let overlayReady = false;
-let pendingInit = null;
+let panelReady = false;
+let startSec = null;
+let endSec = null;
+let durationSec = 0;
+let stateTimer = null;
 let setupDone = false;
-let timeObserver = null;
-let trimDuration = 0;
 
-// ── Bootstrap ──────────────────────────────────────────────────────────────
-
+// ── Bootstrap ────────────────────────────────────────────────────────────────
 function doSetup() {
   if (setupDone) return;
   setupDone = true;
-  setupOverlay();
+  setupWindow();
   setupMenu();
-  setupKeyBindings();
 }
-
 event.on('iina.window-loaded', doSetup);
 try { if (core.window.loaded) doSetup(); } catch (_) {}
 
-// ── Menu ───────────────────────────────────────────────────────────────────
-
+// ── Menu ─────────────────────────────────────────────────────────────────────
 function setupMenu() {
-  const item = menu.item('Trim Video…', toggleTrim, { keyBinding: 'Shift+Meta+t' });
-  menu.addItem(item);
+  menu.addItem(menu.item('Trim Video…', toggleTrim, { keyBinding: 'Shift+Meta+t' }));
 }
 
-// ── Overlay ────────────────────────────────────────────────────────────────
+// ── Standalone window (the trim panel) ───────────────────────────────────────
+function setupWindow() {
+  standaloneWindow.loadFile('panel.html');
+  standaloneWindow.setProperty({
+    title: 'Trim Video',
+    resizable: false,
+    hudWindow: true,
+    fullSizeContentView: true
+  });
+  standaloneWindow.setFrame(380, 210);
 
-function setupOverlay() {
-  overlay.loadFile('overlay.html');
-
-  overlay.onMessage('ready', () => {
-    overlayReady = true;
-    if (pendingInit) {
-      overlay.postMessage('init', pendingInit);
-      pendingInit = null;
-    }
+  standaloneWindow.onMessage('ready', () => {
+    panelReady = true;
+    pushState();
   });
 
-  overlay.onMessage('save', async ({ start, end }) => {
-    await handleSave(start, end);
+  standaloneWindow.onMessage('setStart', () => {
+    if (!trimOpen) return;
+    startSec = clampToDuration(currentPos());
+    // Keep ordering sane: start cannot pass end.
+    if (endSec != null && startSec >= endSec) startSec = Math.max(0, endSec - 0.1);
+    pushState();
   });
 
-  overlay.onMessage('cancel', () => {
+  standaloneWindow.onMessage('setEnd', () => {
+    if (!trimOpen) return;
+    endSec = clampToDuration(currentPos());
+    if (startSec != null && endSec <= startSec) endSec = Math.min(durationSec, startSec + 0.1);
+    pushState();
+  });
+
+  standaloneWindow.onMessage('save', () => {
+    handleSave();
+  });
+
+  standaloneWindow.onMessage('cancel', () => {
     closeTrim();
   });
+}
 
-  overlay.onMessage('seek', ({ pos }) => {
-    try { mpv.set('time-pos', pos); } catch (_) {}
-  });
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function currentPos() {
+  try { return mpv.getNumber('time-pos') || 0; } catch (_) { return 0; }
+}
 
-  overlay.onMessage('loop', ({ start, end, seekTo }) => {
-    setTrimLoop(start, end);
-    if (seekTo != null) {
-      try { mpv.set('time-pos', seekTo); } catch (_) {}
-    }
-  });
+function clampToDuration(v) {
+  if (durationSec <= 0) return Math.max(0, v);
+  return Math.max(0, Math.min(durationSec, v));
+}
 
-  overlay.onMessage('clearLoop', () => {
-    clearTrimLoop();
+function pushState() {
+  if (!panelReady) return;
+  standaloneWindow.postMessage('state', {
+    current: currentPos(),
+    start: startSec,
+    end: endSec,
+    duration: durationSec
   });
 }
 
-// ── Key bindings ───────────────────────────────────────────────────────────
-
-function setupKeyBindings() {
-  input.onKeyDown('ESC', () => {
-    if (trimOpen) { closeTrim(); return true; }
-    return false;
-  });
-  input.onKeyDown('ENTER', () => {
-    if (trimOpen) { overlay.postMessage('triggerSave', {}); return true; }
-    return false;
-  });
-  input.onKeyDown('Shift+LEFT', () => {
-    if (!trimOpen || trimDuration <= 0) return false;
-    let pos = 0;
-    try { pos = mpv.getNumber('time-pos') || 0; } catch (_) {}
-    overlay.postMessage('setStart', { frac: pos / trimDuration });
-    return true;
-  });
-  input.onKeyDown('Shift+RIGHT', () => {
-    if (!trimOpen || trimDuration <= 0) return false;
-    let pos = 0;
-    try { pos = mpv.getNumber('time-pos') || 0; } catch (_) {}
-    overlay.postMessage('setEnd', { frac: pos / trimDuration });
-    return true;
-  });
+function startStateTimer() {
+  stopStateTimer();
+  // Live-update the playhead readout while the panel is open.
+  stateTimer = setInterval(pushState, 200);
 }
 
-// ── Time observer ──────────────────────────────────────────────────────────
-
-function startTimeObserver() {
-  stopTimeObserver();
-  timeObserver = event.on('mpv.time-pos.changed', () => {
-    if (!trimOpen) return;
-    let pos = 0;
-    try { pos = mpv.getNumber('time-pos') || 0; } catch (_) {}
-    overlay.postMessage('time', { pos });
-  });
+function stopStateTimer() {
+  if (stateTimer) { clearInterval(stateTimer); stateTimer = null; }
 }
 
-function stopTimeObserver() {
-  if (timeObserver) {
-    try { event.off('mpv.time-pos.changed', timeObserver); } catch (_) {}
-    timeObserver = null;
-  }
-}
-
-// ── A-B loop helpers ───────────────────────────────────────────────────────
-
-function setTrimLoop(startSec, endSec) {
-  try {
-    mpv.set('ab-loop-a', startSec);
-    mpv.set('ab-loop-b', endSec);
-  } catch (_) {}
-}
-
-function clearTrimLoop() {
-  try {
-    mpv.set('ab-loop-a', 'no');
-    mpv.set('ab-loop-b', 'no');
-  } catch (_) {}
-}
-
-// ── Toggle ─────────────────────────────────────────────────────────────────
-
+// ── Open / close ─────────────────────────────────────────────────────────────
 function toggleTrim() {
   if (trimOpen) { closeTrim(); return; }
 
-  let duration = 0;
-  try { duration = mpv.getNumber('duration') || 0; } catch (_) {}
-  if (duration <= 0) { core.osd('No video loaded'); return; }
-  trimDuration = duration;
+  durationSec = 0;
+  try { durationSec = mpv.getNumber('duration') || 0; } catch (_) {}
+  if (durationSec <= 0) { core.osd('No video loaded'); return; }
 
-  let currentPos = 0;
-  try { currentPos = mpv.getNumber('time-pos') || 0; } catch (_) {}
-
+  startSec = null;
+  endSec = null;
   trimOpen = true;
-  overlay.setClickable(true);
-  overlay.show();
-  startTimeObserver();
-
-  const initData = { duration, currentPos };
-  if (overlayReady) {
-    overlay.postMessage('init', initData);
-  } else {
-    pendingInit = initData;
-  }
+  standaloneWindow.open();
+  startStateTimer();
+  pushState();
 }
 
 function closeTrim() {
   trimOpen = false;
-  trimDuration = 0;
-  overlay.setClickable(false);
-  overlay.hide();
-  stopTimeObserver();
-  clearTrimLoop();
+  stopStateTimer();
+  try { standaloneWindow.close(); } catch (_) {}
 }
 
 // ── ffmpeg resolution ────────────────────────────────────────────────────────
-// GUI-launched apps (IINA) do not inherit the shell PATH, so a Homebrew ffmpeg
-// at /opt/homebrew/bin is usually invisible to `fileInPath('ffmpeg')`. Fall back
-// to well-known absolute locations and pass the resolved path to `exec`.
-
+// GUI-launched apps (IINA) don't inherit the shell PATH, so a Homebrew ffmpeg at
+// /opt/homebrew/bin is invisible to fileInPath('ffmpeg'). Fall back to known
+// absolute locations and pass the resolved path to exec.
 function resolveFfmpeg() {
   try { if (utils.fileInPath('ffmpeg')) return 'ffmpeg'; } catch (_) {}
   const candidates = [
@@ -180,11 +134,10 @@ function resolveFfmpeg() {
   return null;
 }
 
-// ── Save ───────────────────────────────────────────────────────────────────
-
-async function handleSave(startSec, endSec) {
-  if (!(endSec > startSec)) {
-    core.osd('Set a valid start and end point');
+// ── Save ─────────────────────────────────────────────────────────────────────
+async function handleSave() {
+  if (startSec == null || endSec == null || !(endSec > startSec)) {
+    core.osd('Set a Start and End point first');
     return;
   }
 
@@ -200,7 +153,7 @@ async function handleSave(startSec, endSec) {
   const filename = inputPath.split('/').pop();
   const dot = filename.lastIndexOf('.');
   const base = dot >= 0 ? filename.slice(0, dot) : filename;
-  const ext  = dot >= 0 ? filename.slice(dot + 1) : 'mp4';
+  const ext = dot >= 0 ? filename.slice(dot + 1) : 'mp4';
   const defaultName = base + '_trimmed.' + ext;
 
   let savePath;
@@ -209,12 +162,11 @@ async function handleSave(startSec, endSec) {
       '-e',
       `POSIX path of (choose file name with prompt "Save trimmed video as:" default name "${defaultName}")`
     ]);
-    if (status !== 0) return;
+    if (status !== 0) return; // user cancelled the dialog
     savePath = stdout.trim();
   } catch (_) {
     return;
   }
-
   if (!savePath) return;
 
   core.osd('Trimming…');

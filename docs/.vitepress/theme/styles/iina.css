@@ -31,3 +31,18 @@
 code {
   color: var(--iina-cyan);
 }
+
+/* Compact footer */
+.VPFooter {
+  padding: 16px 24px !important;
+}
+
+.VPFooter .container {
+  gap: 4px !important;
+}
+
+.VPFooter .message,
+.VPFooter .copyright {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}

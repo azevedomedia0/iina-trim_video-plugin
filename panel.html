@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #fff;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .content { height: 100%; }
+
+    #wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px 16px;
+      gap: 12px;
+    }
+
+    #readouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .ro {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .ro .lbl {
+      color: rgba(255,255,255,0.5);
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .ro .val {
+      font-size: 15px;
+      font-family: Menlo, Monaco, monospace;
+      font-weight: 700;
+    }
+
+    #ro-start .val { color: #FFD60A; }
+    #ro-end .val   { color: #0A84FF; }
+    #ro-dur .val   { color: #34C759; }
+
+    #current {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.55);
+      font-family: Menlo, Monaco, monospace;
+    }
+    #current b { color: rgba(255,255,255,0.85); }
+
+    #marks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: -apple-system, sans-serif;
+      transition: filter 0.12s ease, opacity 0.12s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); }
+    button:active:not(:disabled) { filter: brightness(0.92); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #btn-start { background: #FFD60A; color: #1a1400; }
+    #btn-end   { background: #0A84FF; color: #fff; }
+    #btn-save  { background: #34C759; color: #04210d; }
+    #btn-cancel{
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.7);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    #btn-cancel:hover { background: rgba(255,59,48,0.18); color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <div class="content">
+    <div id="wrap">
+      <div id="readouts">
+        <div class="ro" id="ro-start"><div class="lbl">Start</div><div class="val" id="v-start">––:––</div></div>
+        <div class="ro" id="ro-dur"><div class="lbl">Duration</div><div class="val" id="v-dur">––:––</div></div>
+        <div class="ro" id="ro-end"><div class="lbl">End</div><div class="val" id="v-end">––:––</div></div>
+      </div>
+
+      <div id="current">Playhead: <b id="v-current">0:00.0</b></div>
+
+      <div id="marks">
+        <button id="btn-start">Set Start</button>
+        <button id="btn-end">Set End</button>
+      </div>
+
+      <div id="actions">
+        <button id="btn-save" disabled>Save…</button>
+        <button id="btn-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="panel.js"></script>
+  <!-- Inline fallback: if the external file is blocked for any reason, this still wires the buttons. -->
+  <script>
+    if (!window.__trimPanelLoaded) {
+      (function () {
+        function send(name) { try { iina.postMessage(name, {}); } catch (_) {} }
+        var map = { 'btn-start': 'setStart', 'btn-end': 'setEnd', 'btn-save': 'save', 'btn-cancel': 'cancel' };
+        Object.keys(map).forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.addEventListener('click', function () { if (!el.disabled) send(map[id]); });
+        });
+        function fmt(s) {
+          if (s == null || !isFinite(s)) return '––:––';
+          s = Math.max(0, s);
+          var m = Math.floor(s / 60), r = (s % 60).toFixed(1);
+          if (parseFloat(r) < 10) r = '0' + r;
+          return m + ':' + r;
+        }
+        try {
+          iina.onMessage('state', function (d) {
+            document.getElementById('v-current').textContent = fmt(d.current);
+            document.getElementById('v-start').textContent = d.start == null ? 'Not set' : fmt(d.start);
+            document.getElementById('v-end').textContent = d.end == null ? 'Not set' : fmt(d.end);
+            var valid = d.start != null && d.end != null && d.end > d.start;
+            document.getElementById('v-dur').textContent = valid ? fmt(d.end - d.start) : '––:––';
+            document.getElementById('btn-save').disabled = !valid;
+          });
+          iina.postMessage('ready', {});
+        } catch (_) {}
+      }());
+    }
+  </script>
+</body>
+</html>
