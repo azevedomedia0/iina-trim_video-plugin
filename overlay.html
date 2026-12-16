@@ -44,8 +44,8 @@
 
     #controls {
       position: absolute;
-      bottom: 24px;
-      left: 50%;
+      top: 0;
+      left: 0;
       transform: translateX(-50%);
       display: flex;
       gap: 10px;
@@ -88,6 +88,7 @@
       var wm = document.getElementById('wm');
       var state = { x: 20, y: 20, w: 150, h: 150 };
       var dragging = false, resizing = false, resizeDir = '';
+      var userMoved = false;
       var startX, startY, startW, startH, startLeft, startTop;
       var imagePath = '';
 
@@ -101,11 +102,64 @@
         return Math.max(min, Math.min(max, val));
       }
 
+      // IINA 1.5.2 draws the on-screen controller above plugin overlays.
+      // The default floating controller sits 10% up from the bottom (~80px tall),
+      // and the title bar occupies the top. Keep the image and its buttons in between.
+      var TITLE_BAND = 72;
+      var OSC_HEIGHT = 88;
+
+      function safeBounds() {
+        var top = TITLE_BAND;
+        var bottomGap = Math.round(window.innerHeight * 0.1) + OSC_HEIGHT;
+        var bottom = window.innerHeight - bottomGap;
+        var left = 12;
+        var right = window.innerWidth - 12;
+        if (bottom - top < 48 || right - left < 48) {
+          return {
+            top: 8,
+            bottom: Math.max(28, window.innerHeight - 8),
+            left: 8,
+            right: Math.max(28, window.innerWidth - 8)
+          };
+        }
+        return { top: top, bottom: bottom, left: left, right: right };
+      }
+
+      function contain() {
+        var b = safeBounds();
+        state.w = clamp(state.w, 20, Math.max(20, b.right - b.left));
+        state.h = clamp(state.h, 20, Math.max(20, b.bottom - b.top));
+        state.x = clamp(state.x, b.left, Math.max(b.left, b.right - state.w));
+        state.y = clamp(state.y, b.top, Math.max(b.top, b.bottom - state.h));
+      }
+
+      function placeInitial() {
+        contain();
+        var b = safeBounds();
+        // Bias right of center: the plugin sidebar defaults to the leading edge.
+        state.x = b.left + Math.round((b.right - b.left - state.w) * 0.62);
+        state.y = b.top + 8;
+        contain();
+      }
+
+      function placeControls() {
+        var controls = document.getElementById('controls');
+        var ch = controls.offsetHeight || 34;
+        var gap = 8;
+        var b = safeBounds();
+        var below = state.y + state.h + gap;
+        var top = (below + ch <= b.bottom) ? below : Math.max(8, state.y - ch - gap);
+        controls.style.top = top + 'px';
+        controls.style.left = (state.x + state.w / 2) + 'px';
+      }
+
       function update() {
+        contain();
         wm.style.left = state.x + 'px';
         wm.style.top = state.y + 'px';
         wm.style.width = state.w + 'px';
         wm.style.height = state.h + 'px';
+        placeControls();
       }
 
       function sendUpdate() {
@@ -123,6 +177,7 @@
 
       wm.addEventListener('mousedown', function (e) {
         if (e.target.classList.contains('handle')) return;
+        userMoved = true;
         dragging = true;
         captureLayer.style.display = 'block';
         captureLayer.style.cursor = 'move';
@@ -136,6 +191,7 @@
       for (var i = 0; i < handles.length; i++) {
         handles[i].addEventListener('mousedown', function (e) {
           e.stopPropagation();
+          userMoved = true;
           resizing = true;
           captureLayer.style.display = 'block';
           var cls = e.target.classList;
@@ -203,9 +259,9 @@
       });
 
       window.addEventListener('resize', function () {
-        state.x = clamp(state.x, 0, Math.max(0, window.innerWidth - state.w));
-        state.y = clamp(state.y, 0, Math.max(0, window.innerHeight - state.h));
-        update();
+        if (!imagePath) return;
+        if (!userMoved && window.innerWidth > 0) placeInitial();
+        else update();
         sendUpdate();
       });
 
@@ -220,8 +276,6 @@
       try {
         iina.onMessage('loadImage', function (data) {
           imagePath = data.path || '';
-          if (data.x != null) state.x = data.x;
-          if (data.y != null) state.y = data.y;
           if (data.width != null) state.w = data.width;
           if (data.height != null) state.h = data.height;
 
@@ -231,7 +285,9 @@
             var safePath = encodeURI(imagePath.replace(/\\/g, '/')).replace(/'/g, "%27");
             wm.style.backgroundImage = "url('file://" + safePath + "')";
           }
+          placeInitial();
           update();
+          sendUpdate();
         });
         iina.postMessage('ready', {});
       } catch (_) {}

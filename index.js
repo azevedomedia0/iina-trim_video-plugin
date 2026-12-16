@@ -142,7 +142,9 @@ async function onAddWatermark() {
 
   let path;
   try {
-    path = utils.chooseFile('Choose a watermark image');
+    path = utils.chooseFile('Choose a watermark image', {
+      allowedFileTypes: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff', 'heic']
+    });
   } catch (e) {
     core.osd('Could not open file chooser');
     return;
@@ -154,6 +156,8 @@ async function onAddWatermark() {
 
   wmImagePath = path;
   inWatermarkMode = true;
+  // Sidebar actions stay clickable: IINA 1.5.2 paints the OSC above the video overlay.
+  try { sidebar.show(); } catch (_) {}
 
   // Size the overlay to the image, scaled down if too large
   if (dims.width && dims.height) {

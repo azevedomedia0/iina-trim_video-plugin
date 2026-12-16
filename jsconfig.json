@@ -1,9 +1,12 @@
 {
   "compilerOptions": {
     "checkJs": true,
-    "target": "ES6"
-  },
-  "typeAcquisition": {
-    "include": ["iina-plugin-definition"]
+    "target": "ES6",
+    "lib": ["es6", "es7", "esnext"],
+    "module": "es6",
+    "typeRoots": [
+      "./node_modules/@types",
+      "./node_modules/iina-plugin-definition"
+    ]
   }
 }

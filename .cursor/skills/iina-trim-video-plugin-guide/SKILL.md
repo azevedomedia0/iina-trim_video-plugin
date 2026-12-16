@@ -139,7 +139,7 @@ After any implementation:
 | ffmpeg not found OSD message | `ffmpeg` not in `$PATH` | `brew install ffmpeg`; check with `utils.fileInPath('ffmpeg')` |
 | Cut doesn't start at exact handle position | `ffmpeg -c copy` snaps to keyframe | Known trade-off; remove `-c copy` to re-encode (slow) |
 | Setup runs twice / duplicate menu items | `iina.window-loaded` fired after eager setup | `setupDone` guard prevents this — ensure it's checked first in `doSetup()` |
-| Overlay doesn't appear | Missing permission in `Info.json` | Add `video-overlay` (and `shell-execute` for exec calls) to permissions |
+| Overlay doesn't appear | Missing permission in `Info.json` | Add `video-overlay` (and `file-system` for `utils.exec`) to permissions |
 | Save button always disabled | Selection shorter than 1 second | Drag handles further apart; `MIN_SECS = 1` is enforced in overlay |
 | Thumbnails not showing | ffmpeg absent or `/tmp` write failure | Thumbnails are best-effort; plugin still works without them |
 </troubleshooting>
@@ -149,6 +149,7 @@ After any implementation:
 
 | Date | Description |
 |------|-------------|
+| 2026-12-15 | Target IINA 1.5.2: keep watermark controls clear of the OSC, sidebar follows light and dark appearance |
 | 2026-06-02 | `toggleTrim` made synchronous; `thumbs` split into separate async message; `data-clickable` required on `.grip` child elements |
 | 2026-06-02 | Chore: add logo and package-lock so README renders correctly |
 | 2026-06-02 | Chore: bump version to 0.1.0 |

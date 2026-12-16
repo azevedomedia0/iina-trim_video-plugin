@@ -76,7 +76,7 @@ For most content (YouTube downloads, screen recordings, camera footage) the keyf
 
 ## Requirements
 
-- [IINA](https://iina.io) 1.3.0 or later
+- [IINA](https://iina.io) 1.5.2 or later
 - [ffmpeg](https://ffmpeg.org) installed and available on your `PATH`
 
 ```bash

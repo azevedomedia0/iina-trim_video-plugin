@@ -13,7 +13,7 @@ Trim the currently playing video in [IINA](https://iina.io) and save it as a new
 
 ## Requirements
 
-- [IINA](https://iina.io) 1.3.0 or later
+- [IINA](https://iina.io) 1.5.2 or later
 - [ffmpeg](https://ffmpeg.org) installed and on your PATH
 
 ```bash
@@ -50,6 +50,7 @@ Press **Cancel** or **⇧⌘T** again to close without saving.
 
 - Export uses `ffmpeg -c copy`, so the cut snaps to the nearest keyframe. For most content this is within ~1 second of the marked point.
 - The plugin appears under IINA's **Plugins** menu (not File menu).
+- Built for IINA 1.5.2, which draws the on-screen controller above plugin overlays. Watermark controls stay in the open video area, and Confirm stays available in the sidebar.
 
 ## License
 

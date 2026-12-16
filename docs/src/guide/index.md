@@ -4,7 +4,7 @@
 
 Before installing, make sure you have:
 
-- **[IINA](https://iina.io) 1.3.0 or later** — the macOS media player this plugin runs inside
+- **[IINA](https://iina.io) 1.5.2 or later** — the macOS media player this plugin runs inside
 - **[ffmpeg](https://ffmpeg.org)** — used to perform the actual video cut
 
 Install ffmpeg via Homebrew if you don't have it:
@@ -40,6 +40,6 @@ The plugin requests the following IINA permissions:
 | Permission | Purpose |
 |---|---|
 | `show-osd` | Display on-screen messages |
-| `show-alert` | Show native dialogs |
-| `video-overlay` | Render the trim controls on the video |
-| `shell-execute` | Run `ffmpeg` to perform the export |
+| `show-alert` | Show the file chooser and the save-name prompt |
+| `video-overlay` | Draw the watermark image on the video |
+| `file-system` | Read the current file path and run `ffmpeg` to export |

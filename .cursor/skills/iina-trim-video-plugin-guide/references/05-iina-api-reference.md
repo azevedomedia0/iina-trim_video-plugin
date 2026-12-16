@@ -126,13 +126,12 @@ Every IINA API that requires a permission must be declared in `Info.json` before
     "show-osd",        // core.osd()
     "show-alert",      // core.alert() if used
     "video-overlay",   // overlay.show/hide/setClickable/postMessage
-    "shell-execute",   // utils.exec()
-    "file-system"      // mpv.getString('path') + file reads
+    "file-system"      // utils.exec() and mpv.getString('path')
   ]
 }
 ```
 
-**Required for this plugin**: `show-osd`, `video-overlay`, `shell-execute`, `file-system`.
+**Required for this plugin**: `show-osd`, `show-alert`, `video-overlay`, `file-system`. IINA 1.5.2 draws the OSC above plugin overlays.
 
 ## Type Support
 

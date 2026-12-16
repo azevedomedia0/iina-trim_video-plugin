@@ -40,6 +40,8 @@
     document.getElementById('marks').style.display = wmMode ? 'none' : 'grid';
     document.getElementById('actions').style.display = wmMode ? 'none' : 'grid';
     document.getElementById('wm-actions').style.display = wmMode ? 'grid' : 'none';
+    var hint = document.getElementById('wm-hint');
+    if (hint) hint.style.display = wmMode ? 'block' : 'none';
     document.getElementById('v-current').textContent = fmt(d.current);
     document.getElementById('v-start').textContent = d.start == null ? 'Not set' : fmt(d.start);
     document.getElementById('v-end').textContent = d.end == null ? 'Not set' : fmt(d.end);

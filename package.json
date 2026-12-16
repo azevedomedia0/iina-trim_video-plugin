@@ -9,6 +9,6 @@
   "license": "MIT",
   "homepage": "https://azevedomedia0.github.io/iina-trim_video-plugin/",
   "devDependencies": {
-    "iina-plugin-definition": "^0.99.3"
+    "iina-plugin-definition": "^0.99.5"
   }
 }

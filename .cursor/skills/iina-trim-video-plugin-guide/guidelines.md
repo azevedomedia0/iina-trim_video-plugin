@@ -45,7 +45,6 @@ The plugin has two isolated runtime contexts. See SKILL.md Architecture Overview
     "show-osd",
     "show-alert",
     "video-overlay",
-    "shell-execute",
     "file-system"
   ],
   "githubURLTemplate": "https://github.com/azevedomedia0/iina-trim_video-plugin/releases/download/v{{version}}/iina-trim.iinaplgz"
@@ -57,8 +56,7 @@ The plugin has two isolated runtime contexts. See SKILL.md Architecture Overview
 | Permission | Required For |
 |------------|-------------|
 | `video-overlay` | `overlay.show()`, `overlay.hide()`, `overlay.setClickable()`, `overlay.postMessage()` |
-| `shell-execute` | `utils.exec()` (ffmpeg, osascript) |
-| `file-system` | `mpv.getString('path')` file path access |
+| `file-system` | `utils.exec()` (ffmpeg) and `mpv.getString('path')` |
 | `show-osd` | `core.osd()` |
 | `show-alert` | `core.alert()` (if used) |
 
